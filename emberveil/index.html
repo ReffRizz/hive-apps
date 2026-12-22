@@ -6151,23 +6151,30 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
 (function () {
   if (typeof window === 'undefined' || !window.addEventListener) return;
   var start = {};
+  // one tap or click at (cx, cy): start the pointed save slot on the title, or turn the page of a dialogue box
+  function press(cx, cy) {
+    var G = EV.game, I = EV.input, cv = EV.gfx && EV.gfx.cx && EV.gfx.cx.canvas;
+    if (!G || !cv) return;
+    var el = document.elementFromPoint(cx, cy);
+    if (el && el.dataset && el.dataset.a) return; // a game button does its own job
+    if (G.mode === 'title') {
+      var r = cv.getBoundingClientRect(), x = (cx - r.left) / r.width * EV.W, y = (cy - r.top) / r.height * EV.H, hd = EV.HD && EV.HD.on;
+      for (var n = 0; n < 3; n++) { var top = hd ? 50 + n * 18.6 : 120 + n * 30, h = hd ? 17 : 24; if (x > EV.W / 2 - 100 && x < EV.W / 2 + 100 && y >= top - 1 && y <= top + h + 1) G.sel = n; }
+      if (EV.audio && EV.audio.unlock) EV.audio.unlock();
+      I.tlatch.attack = true;
+    } else if (G.mode === 'play' && EV.ui.dlg && !EV.ui.choice && !EV.ui.menu) I.tlatch.attack = true;
+  }
   window.addEventListener('touchstart', function (e) {
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; start[t.identifier] = { x: t.clientX, y: t.clientY, at: Date.now() }; }
   }, true);
   window.addEventListener('touchend', function (e) {
-    var G = EV.game, I = EV.input, cv = EV.gfx && EV.gfx.cx && EV.gfx.cx.canvas;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i], s = start[t.identifier]; delete start[t.identifier];
-      if (!s || !G || !cv || Date.now() - s.at > 450 || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14) continue;
-      var el = document.elementFromPoint(t.clientX, t.clientY);
-      if (el && el.dataset && el.dataset.a) continue; // a game button does its own job
-      if (G.mode === 'title') {
-        var r = cv.getBoundingClientRect(), x = (t.clientX - r.left) / r.width * EV.W, y = (t.clientY - r.top) / r.height * EV.H, hd = EV.HD && EV.HD.on;
-        for (var n = 0; n < 3; n++) { var top = hd ? 50 + n * 18.6 : 120 + n * 30, h = hd ? 17 : 24; if (x > EV.W / 2 - 100 && x < EV.W / 2 + 100 && y >= top - 1 && y <= top + h + 1) G.sel = n; }
-        I.tlatch.attack = true;
-      } else if (G.mode === 'play' && EV.ui.dlg && !EV.ui.choice && !EV.ui.menu) I.tlatch.attack = true;
+      if (s && Date.now() - s.at <= 450 && Math.abs(t.clientX - s.x) <= 14 && Math.abs(t.clientY - s.y) <= 14) press(t.clientX, t.clientY);
     }
   }, true);
+  // a real mouse only: the click a phone invents after a tap must not count twice
+  window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0) press(e.clientX, e.clientY); }, true);
 })();
 
 // ===== Music data: compact composer -> stems. Each area theme: melody (catchy, repeating), strings pad, bass, harp arps, combat drums/horns stem =====
