@@ -16741,13 +16741,6 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
     });
     return best;
   }
-  function yieldToLamps() {
-    W.ents.forEach(function (e) {
-      if (!e.interact || e.kind === 'roundlamp' || e._lampFirst) return;
-      var own = e.interact; e._lampFirst = 1;
-      e.interact = function (p) { var lamp = onRound() && facedLamp(p || W.player); return lamp ? lamp.interact(p) : own.apply(this, arguments); };
-    });
-  }
   // until the round is done Corwin only walks and talks lamps: the sword and the errand wait for morning
   // (his "Next lamp" line was being dropped when the townsfolk dialogue rebuilt everyone's talk lists)
   var _pick = EV.npcs.pickTalk;
@@ -16759,7 +16752,13 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
 
   // ---------- foes hold still while Kael cannot move (they only held still while a text box was open) ----------
   var inGame = false, _up = Gm.update;
-  Gm.update = function (dt) { inGame = true; try { _up.apply(Gm, arguments); } finally { inGame = false; } after(); };
+  Gm.update = function (dt) {
+    // (the townsfolk restore their own talk action every frame, so the press is taken here, before anyone else sees it)
+    if (Gm.mode === 'play' && !Gm.fading && !Gm.cutscene && !U.busy() && (I.pressed.interact || I.pressed.attack) && onRound()) {
+      var lamp = facedLamp(W.player); if (lamp) { I.pressed.interact = I.pressed.attack = false; lamp.interact(W.player); }
+    }
+    inGame = true; try { _up.apply(Gm, arguments); } finally { inGame = false; } after();
+  };
   var _wu = W.update;
   W.update = function (dt) {
     var was = W.calm; if (inGame && (Gm.cutscene > 0 || Gm.inputLocked)) W.calm = true;
@@ -16770,7 +16769,6 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
   var ARRIVED = 'Search the Thornwood glade. Something there is humming.', ROOTS = EV.QUESTS.all.roots, ROAD = ROOTS && ROOTS.steps[0].text;
   function after() {
     var s = S(); if (!s || Gm.mode !== 'play') return;
-    if (onRound()) yieldToLamps();
     if (ROOTS) {
       var q = s.quests.roots; if (s.area === 'thornwood' && q && q.step === 0) s.flags.roots_there = 1;
       ROOTS.steps[0].text = s.flags.roots_there ? ARRIVED : ROAD;
