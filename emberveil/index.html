@@ -3960,7 +3960,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     G.frame = function (x, y, w, h, st) { if (st === 'stone' && w === 25 && h === 25) { var sl = hi('slot_m'); if (sl) { var c = G.cx; c.save(); c.imageSmoothingEnabled = true; c.drawImage(sl, x - 2, y - 2, w + 4, h + 4); c.restore(); return; } } return fr.apply(this, arguments); };
     G.text = function (t, x, y, o) { var k = null; if (o && o.align === 'center' && y === 34) for (var a in BTN) if ((a === 'item' || a === 'wisp') && t === EV.btn(a)) k = a;
       if (k) { var b = hi(BTN[k]); if (b) { var c = G.cx; c.save(); c.imageSmoothingEnabled = true; c.drawImage(b, x - 8, y - 8, 11, 11); c.fillStyle = 'rgba(20,12,6,.9)'; c.fillRect(x + 3, y - 7, String(t).length * 4 + 3, 9); c.restore(); return tx.call(this, t, x + 4, y - 6, Object.assign({}, o, { align: 'left', size: 6 })); } } return tx.apply(this, arguments); };
-    G.cx = oc; try { ret = orig.apply(self, args); } finally { G.cx = main; G.frame = fr; G.text = tx; }
+    var toasts = U().toasts; U().toasts = [];
+    G.cx = oc; try { ret = orig.apply(self, args); } finally { G.cx = main; G.frame = fr; G.text = tx; U().toasts = toasts; }
     var set = EV.settings || {}, al = set.quietHud && U()._calm > 3 ? Math.max(.15, 1 - (U()._calm - 3)) : 1;
     main.save(); main.setTransform(1, 0, 0, 1, 0, 0); var tl = H.hudTL || [0, 0, 190, 90];
     main.beginPath(); main.rect(0, 0, cv.width, cv.height); main.rect(tl[0], tl[1], tl[2] * cv.width / 640, tl[3] * cv.height / 360); main.clip('evenodd'); main.drawImage(off, 0, 0); main.restore();
@@ -3970,7 +3971,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
         var hr = EV.time.hour(), ang = Math.PI + (hr / 24) * Math.PI * 2, day = EV.time.night() < .5; main.fillStyle = day ? '#ffd040' : '#cde'; main.beginPath(); main.arc(ccx + Math.cos(ang) * (R + 3), ccy + Math.sin(ang) * (R + 3), 3, 0, 6.29); main.fill(); main.strokeStyle = '#2a1a0e'; main.lineWidth = 1; main.stroke();
           var mi = ((hr % 1) * 60) | 0; main.fillStyle = 'rgba(20,12,6,.85)'; main.fillRect(ccx - 17, ccy + D / 2 - 7, 34, 11); txt(main, ((hr | 0) + '').padStart(2, '0') + ':' + (mi + '').padStart(2, '0'), ccx, ccy + D / 2 - 1, 9, '#e8e0d0'); } } // clock moved under the ring
     } catch (e) { console.warn('HD hud', e); }
-    main.restore(); return ret;
+    main.restore();
+    U().toasts.forEach(function (t, i) { G.text(t.t, EV.W / 2, 34 + i * 10, { size: 7, align: 'center', color: 'rgba(255,240,200,' + Math.min(1, t.life) + ')' }); });
+    return ret;
   }
   function U() { return EV.ui; }
   // dialogue box 9-slice (only the main dialogue frame: x 40, w W-80, h 64 in UI space)
@@ -10028,7 +10031,10 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
     var c2 = EV.soul.count(), tot = 0, seen = 0; XS.forEach(function (q) { tot++; if (s.visited[EV.WORLD.aid(q.id)]) seen++; });
     T('Explored ' + seen + '/' + tot, ix, y0 + H0 - 40, { size: 7, color: '#cfc' }); T('Towers ' + c2.towers + '/24', ix, y0 + H0 - 30, { size: 7, color: '#ffd040' }); T('◆ dungeon ▲ tower ✦ waystone', ix, y0 + H0 - 18, { size: 6.5, color: '#bbb' }); T('{wisp} world · {item} stamp · {attack} zoom/warp', ix, y0 + H0 - 8, { size: 6.5, color: '#bbb' }); }
   // ---- wardrobe: a big Kael on a lit stage ----
-  function drawKael(px, py, sc, wear) { var p = W.player; if (!p || !p.draw) return; var s = S(), keep = s.wear, k = [p.x, p.y, p.dir, p.state, p.lock]; if (wear) s.wear = wear; p.x = 0; p.y = 0; p.dir = ['d', 'r', 'u', 'l'][((EV.game.t * .7) | 0) % 4]; p.state = 'move'; p.lock = null; var cx = G.cx; cx.save(); cx.setTransform(EV.RS * sc, 0, 0, EV.RS * sc, px * EV.RS, py * EV.RS); try { p.draw(); } catch (e) { } cx.restore(); p.x = k[0]; p.y = k[1]; p.dir = k[2]; p.state = k[3]; p.lock = k[4]; s.wear = keep; }
+  function drawKael(px, py, sc, wear) {
+    var H = window.EV_HDART && EV_HDART.kael_anim;
+    if (EV.HDP && EV.HDP.on && H) { var im = drawKael.im || (drawKael.im = new Image()); if (!im.src) im.src = H.src; if (im.complete && im.naturalWidth) { var m = H.meta, cw = m.cells[0], ch = m.cells[1], k = 3, row = [0, 2, 1, 3][((EV.game.t * .7) | 0) % 4], c2 = G.cx; c2.save(); c2.setTransform(1, 0, 0, 1, 0, 0); c2.imageSmoothingEnabled = false; c2.drawImage(im, 0, row * ch, cw, ch, Math.round(px * EV.RS - cw * k / 2), Math.round(py * EV.RS - m.baseline * k), cw * k, ch * k); c2.restore(); return; } }
+    var p = W.player; if (!p || !p.draw) return; var s = S(), keep = s.wear, k = [p.x, p.y, p.dir, p.state, p.lock]; if (wear) s.wear = wear; p.x = 0; p.y = 0; p.dir = ['d', 'r', 'u', 'l'][((EV.game.t * .7) | 0) % 4]; p.state = 'move'; p.lock = null; var cx = G.cx; cx.save(); cx.setTransform(EV.RS * sc, 0, 0, EV.RS * sc, px * EV.RS, py * EV.RS); try { p.draw(); } catch (e) { } cx.restore(); p.x = k[0]; p.y = k[1]; p.dir = k[2]; p.state = k[3]; p.lock = k[4]; s.wear = keep; }
   // ---- Bond tree with links ----
   function bondPos(i, n, x0, y0) { var rows = Math.ceil((n - 1) / 3), r = i < n - 1 ? (i / 3) | 0 : rows, c = i < n - 1 ? i % 3 : 1; return [x0 + 60 + c * 110, y0 + 20 + r * 40]; }
   var _mr = U.menuRender; U.menuRender = function () {
@@ -13353,7 +13359,10 @@ EV.WRITING={"story":{"meta":{"what":"Full scene scripts for every story beat. Li
       var t0 = EV.state.time; setTimeout(function () { EV.game.cutscene = Math.max(0, EV.game.cutscene - 1); if (A.musicBus) A.musicBus.gain.value = v; if (EV.state.time != null) EV.state.time = (EV.state.time + 1) % 24;
         var line = !f[k] ? (WW.benches && WW.benches[s.region]) : null; f[k] = 1; var ex = TXW.examine.bench_exit || [];
         if (line) EV.ui.say([wsay(line)]); else if (ex.length) { var l = ex[(Math.random() * ex.length) | 0], m = /^\(([A-Z][a-z]+)\)\s*(.*)$/.exec(l); EV.ui.say([m ? (m[1] === 'Wisp' ? wsay(m[2]) : { name: m[1], text: m[2] }) : { text: l }]); } }, 3500); };
-    e.draw = function () { var c = EV.gfx.cx; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(e.x - 12, e.y - 1, 24, 3); c.fillStyle = '#7a5532'; c.fillRect(e.x - 12, e.y - 9, 24, 4); c.fillStyle = '#5e3f22'; c.fillRect(e.x - 12, e.y - 15, 24, 3); c.fillRect(e.x - 11, e.y - 5, 2, 5); c.fillRect(e.x + 9, e.y - 5, 2, 5); }; };
+    var art = null, hd = window.EV_HDART && EV_HDART.hdp_sol_bench; if (hd) { art = new Image(); art.src = hd.src; }
+    e.draw = function () { var c = EV.gfx.cx;
+      if (EV.HD && EV.HD.on && art && art.complete && art.naturalWidth) { c.save(); c.imageSmoothingEnabled = false; c.drawImage(art, e.x - 11, e.y - 9, 22, 12); c.restore(); return; }
+      c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(e.x - 12, e.y - 1, 24, 3); c.fillStyle = '#7a5532'; c.fillRect(e.x - 12, e.y - 9, 24, 4); c.fillStyle = '#5e3f22'; c.fillRect(e.x - 12, e.y - 15, 24, 3); c.fillRect(e.x - 11, e.y - 5, 2, 5); c.fillRect(e.x + 9, e.y - 5, 2, 5); }; };
   function bench(id) { var A = EV.AREAS.all[id], rg = regionOf(A); if (!rg || !BR[rg] || A.indoor) return; var f = F(), key = 'bench_at_' + rg; if (f[key] && f[key] !== (A.pid || id)) return; f[key] = A.pid || id;
     setTimeout(function () { if (EV.state.area !== id || W.find(function (o) { return o.kind === 'bench'; })) return; var st = A.start || [15, 9], q = free(st[0] * 16 + 40, st[1] * 16 - 24); W.spawn('bench', { x: q[0], y: q[1], region: rg }); }, 300); }
   // ---- Wisp silences, chapter recap, light wake ----
