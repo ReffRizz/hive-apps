@@ -31,7 +31,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 <script src="art_hddun_2.js"></script>
 <script src="art_hddun_3.js"></script>
 <script src="art_hddun_4.js"></script>
-<script src="art_hdworld.js"></script>
+<script src="art_hddun_5.js"></script>
+<script src="art_hdstill.js"></script>
+<script src="art_hdworld_1.js"></script>
+<script src="art_hdworld_2.js"></script>
 <script src="art_hdboss.js"></script>
 <script src="art_hdport.js"></script>
 <script src="art_hdui.js"></script>
@@ -5155,11 +5158,25 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     er_counter0: 'counter', er_counter1: 'counter', er_counter2: 'counter', er_counter3: 'counter', er_tower: 'tower_off', s26_001: 'towers_off' };
   var CLUTTER = { flag: 'pennant', bone: 'bones', skull: 'bones', snow: 'snowtuft', ice: 'snowtuft', twig: 'twig', roots: 'stump', leaves: 'leaves', goldleaf: 'goldleaves', berry: 'berry', drift: 'log', pot: 'potsherd',
     scrub: 'drytuft', wheat: 'drytuft', hay: 'drytuft', feather: 'feathers', cloud: 'cloudwisp' };
+  // second batch (glass desert, hollow buildings, village leftovers, hollow props)
+  var LATE = { mirror_spire: 'mirror_spire', glass_spire: 'glass_spire', glass_pillar: 'glass_pillar', glass_pillar_b: 'glass_pillar_b', glass_temple: 'glass_temple', glass_temple_c: 'glass_temple', obs_tree: 'obs_tree',
+    h1_gspire0: 'glass_spire', h1_gspire1: 'mirror_spire', h1_gpillar0: 'glass_pillar', h1_gpillar1: 'glass_pillar_b', h1_gtemple0: 'glass_temple', h1_gtemple1: 'glass_temple', s42_004: 'sandpillar', s42_006: 'sbrazier',
+    ink_house: 'ink_house', ink_tower: 'ink_tower', inv_tower: 'inv_tower', pale_hut: 'pale_hut', forge_ruin: 'forge_ruin', ash_mill: 'ash_mill', ash_stall: 'ash_stall', dead_stall: 'dead_stall', ash_well: 'ash_well', haystack_d: 'haystack_d',
+    minehead: 'minehead', bell_h: 'bell', s25_008: 'h4_gargoyle', pillar_root: 'h4_pillar_root', s43_003: 'h4_glowstump' };
   function artFor(n, x, y) {
     var m;
     if (n === 'grave' && Math.abs((x * 3 + y * 5) | 0) % 4 === 1) return 'cross';
     if (LAND[n]) return LAND[n];
     if (PLAIN[n]) return PLAIN[n];
+    if (LATE[n]) return LATE[n];
+    if ((m = /^h1_scaresw([0-3])$/.exec(n))) return 'scare' + m[1];
+    if ((m = /^h1_kitesw([0-3])$/.exec(n))) return 'kite' + m[1];
+    if ((m = /^h1_smoke([0-3])$/.exec(n))) return 'smoke' + m[1];
+    if (n === 's25_009') return 'h4_htorch' + frame(3, 8);
+    if (/^s41_00[6-9]$/.test(n)) return 'h4_windswirl' + frame(3, 8);
+    if (n === 's44_014' && hollow()) return 'h4_vent' + [0, 1, 2, 1][frame(4, 3)]; // Cinderpeak keeps its lit vents
+    // the way-up pool keeps its pale light; every other hollow pool is the dark one
+    if (n === 's43_010') return EV.world.find(function (o) { return o.kind === 'exit' && Math.abs(o.x - x) < 14 && Math.abs(o.y - y) < 22; }) ? null : 'h4_hpool';
     if ((m = /^banner_hollow([0-3])$/.exec(n))) return 'banner_h' + m[1];
     if ((m = /^walltorch([0-3])?$/.exec(n))) return 'torch' + (m[1] || 0);
     if ((m = /^er_ffount([0-3])$/.exec(n))) return 'ffount' + m[1];
@@ -5167,6 +5184,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (/^campfire\d?$/.test(n)) return 'campfire' + frame(4, 8);
     var hv = Math.abs((x * 7 + y * 13) | 0);
     if (hollow()) {
+      if (n === 's44_008') return 'h4_lavapit';
+      if (n === 's41_000') return 'h4_windpillar';
+      if (n === 's41_011') return 'h4_cloudpuff';
       if (n === 'glowshroom') return 'mush_teal';
       if (/^mush\d?$/.test(n)) return 'mush_brown';
       if (/^fern2?$/.test(n)) return 'fern_h';
@@ -5192,6 +5212,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       var S = EV.assets.S[n], sx = o && o.sx != null ? o.sx : 1, sy = Math.abs((o && o.sy) || 1), asx = Math.abs(sx), nx = x * 2, ny = y * 2, mid = false;
       // where the legacy frame stood: keep its centre line, and its base (or its middle for centred litter)
       if (S) { nx += (S[3] / 2 - S[5]) * asx; if (S[6] < S[4] * .65) { mid = true; ny += (S[4] / 2 - S[6]) * sy; } else ny += (S[4] - S[6]) * sy; }
+      if (/^kite/.test(id)) { blit('kitepost', nx / 2, ny / 2); blit(id, nx / 2 + 12, ny / 2 - 46, { dx: Math.round(Math.sin((EV.game.t || 0) * 1.7 + x) * 3), alpha: o && o.alpha }); return; }
+      if (/^smoke/.test(id)) ny -= (+id.slice(5)) * 9; // the four puffs climb as they swell
       blit(id, nx / 2, ny / 2, { mid: mid, alpha: o && o.alpha != null ? o.alpha : null }); // never mirrored: the art is lit from the upper left
     };
   }
@@ -5199,6 +5221,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   // ---------- dungeon entrances: the wprop standing over the warp into a dungeon's first room ----------
   // (the prop's text is rewritten by the dialogue pass, so the warp is what names the dungeon)
   var ENT = { abbey: 'ent_abbey', obs: 'ent_obs', mine: 'ent_mine', spire: 'ent_spire', watch: 'ent_watch', hive: 'ent_hive', forge: 'ent_forge', cath: 'ent_cath', crypt: 'ent_crypt', fort: 'ent_fort', gallows: 'ent_gallows', mirror: 'ent_mirror' };
+  var BIG = { ink_house: 32, ink_tower: 24, pale_hut: 30, forge_ruin: 46, ash_mill: 26, ash_stall: 32, dead_stall: 36, ash_well: 24, glass_temple: 40, glass_temple_c: 40 };
   var BASE = { ent_mine: 14 }; // native px the art hangs below the doorstep (the mine's rails run on past it)
   function entrance(e, id) {
     var old = e.draw; e._ent17u = id; e.sortOff = 0;
@@ -5220,9 +5243,10 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     return seen;
   }
   // make the facade solid tile by tile, undoing any tile that would cut something off
-  function footprint(A, e) {
+  function footprint(A, e, hx, up) {
+    hx = hx || 40; up = up || 40;
     var M = EV.map, T = 16, before = walkable(A, M), mine = {}, ents = EV.world.ents;
-    var x0 = Math.ceil((e.x - 40 - 8) / T), x1 = Math.floor((e.x + 40 - 8) / T), y1 = Math.floor((e.y + 4) / T) - 1, y0 = Math.ceil((e.y - 40) / T);
+    var x0 = Math.ceil((e.x - hx - 8) / T), x1 = Math.floor((e.x + hx - 8) / T), y1 = Math.floor((e.y + 4) / T) - 1, y0 = Math.ceil((e.y - up) / T);
     for (var ty = y1; ty >= y0; ty--) for (var tx = x0; tx <= x1; tx++) {
       var k = tx + ',' + ty, cx = tx * T + 8, cy = ty * T + 8;
       if (M.solidAt(cx, cy) || ents.some(function (o) { return o !== e && !o.dead && (o.interact || o.kind === 'npc') && Math.abs(o.x - cx) < 14 && Math.abs(o.y - cy) < 14; })) continue;
@@ -5252,6 +5276,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       e.solid = false; // the legacy footprint is replaced by the tiles below
       e._tiles17u = footprint(A, e);
     });
+    // painted buildings stand taller and wider than the old sprites did
+    ents.forEach(function (e) { if (!e.dead && e._big17u) e._tiles17u = footprint(A, e, BIG[e._big17u], 28); });
   }
 
   // ---------- things that were drawn by code ----------
@@ -5284,16 +5310,17 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     lookout: function (e, s, old) { return function () { if (!blit('spyglass', e.x, e.y + 3)) old(); }; },
     campfire: function (e, s, old) { return function () { if (!blit('campfire' + frame(4, 8, e), e.x, e.y + 4)) old(); }; },
     rift: function (e, s, old) { return function () { var k = [0, 1, 2, 1][frame(4, 4)]; if (!blit('rift' + k, e.x, e.y - 20, { mid: true })) old(); }; },
-    waystone: function (e, s, old) { return function () { if (!blit(F()['ws_' + s.pid] ? 'obelisk_lit' : 'obelisk', e.x, e.y + 5)) old(); }; },
+    waystone: function (e, s, old) { return function () { if (!blit(F()['ws_' + s.pid] ? 'way_lit' : 'way_dark', e.x, e.y + 5)) old(); }; },
     tower: function (e, s, old) {
       if (s.id === 'lamp_tower') return old; // has its own lamp-lit art
       var T = EV.TOWERS.get(s.id), small = !!T && /^s2[56]_001$/.test(T.spr || '');
+      if (T && T.spr === 's25_001') return old; // the Hollow watch spire already has its own dark painted art
       return function () { var on = !!EV.state.map[s.id]; if (!blit((small ? 'towers_' : 'tower_') + (on ? 'on' : 'off'), e.x, e.y + 5)) old(); };
     },
     ph: function (e, s, old) {
       var m = /^Wisp font: (\w+)/.exec(s.label || ''), id = s.tag === 'power font' && m ? FONT[m[1]] : null;
       if (id) return function () { if (!blit(id, e.x, e.y + 4)) return old(); EV.light.add(e.x, e.y - 14, 40, 'rgba(200,190,255,'); };
-      if (s.label === 'Arena stands') { e.layer = -1; return function () { if (!blit('arena_stand', e.x, e.y + 34)) return old(); blit('arena_stand', 480 - e.x, e.y + 34); }; }
+      if (s.label === 'Arena stands') { e.layer = -1; return function () { if (P.kits17u && P.kits17u.kitOf(EV.map.area) === 'arena') return; if (!blit('arena_stand', e.x, e.y + 34)) return old(); blit('arena_stand', 480 - e.x, e.y + 34); }; }
       return old;
     }
   };
@@ -5304,6 +5331,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       W.kinds[k] = function (e, s) { var r = orig.apply(this, arguments), dr = e.draw; if (dr) e.draw = KIND[k](e, s || {}, function () { return dr.apply(e, arguments); }); return r; };
     });
     W.kinds.hdent17u = function (e) { e.solid = false; e.layer = 0; e.persistent = false; e.draw = function () { }; };
+    var wp = W.kinds.wprop;
+    W.kinds.wprop = function (e, s) { var r = wp.apply(this, arguments); if (s && BIG[s.p]) e._big17u = s.p; return r; };
     var ex = W.kinds.exit;
     W.kinds.exit = function (e, s) { e._to17u = s && s.to; return ex.apply(this, arguments); };
   }
@@ -5331,7 +5360,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
 (function () {
   var P = EV.HDP; if (!P) return;
   var T = 32, ims = {};
-  var MINE = { hive: 1, cath: 1, gallows: 1, mirror: 1, temple: 1, cave: 1, cave_ice: 1, cave_lava: 1 };
+  var MINE = { hive: 1, cath: 1, gallows: 1, mirror: 1, temple: 1, cave: 1, cave_ice: 1, cave_lava: 1, dream: 1, arena: 1 };
   // dark = wall mass beyond the coping (sampled from each sheet's own shadow tone); every = feature wall piece spacing
   var KIT = {
     hive: { dark: '#1d1416', plain: [0], feat: [1, 2, 3, 4], vars: [1, 1, 2, 0], vd: .06, emblem: 64 },
@@ -5341,7 +5370,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     temple: { dark: '#2e3448', plain: [0], feat: [1, 2], vars: [0, 1], vd: .06, emblem: 128 },
     cave: { dark: '#2a1c14', cave: 1, plain: [0], feat: [], vars: [0, 1, 2], vd: .09 },
     cave_ice: { dark: '#1c3452', cave: 1, plain: [0], feat: [], vars: [0, 1, 2], vd: .09 },
-    cave_lava: { dark: '#170f12', cave: 1, plain: [0], feat: [], vars: [0, 1, 2], vd: .09 }
+    cave_lava: { dark: '#170f12', cave: 1, plain: [0], feat: [], vars: [0, 1, 2], vd: .09 },
+    // one-row walls, not the two-row dungeon shell: they have their own bakes below
+    dream: { dark: '#1d1438', own: bakeDream }, arena: { dark: '#2a2628', own: bakeArena }
   };
   var SET = P.HDDUNSET; if (SET) Object.keys(MINE).forEach(function (s) { SET[s] = s; });
   function have(s) { return !!(window.EV_HDDUN && EV_HDDUN[s] && EV_HDDUN[s].k_floor); }
@@ -5349,6 +5380,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function extraKit(A) {
     var id = (A && A.id) || '';
     if (/^tp_/.test(id)) return have('temple') ? 'temple' : null;
+    if (/^memv\d/.test(id)) return have('dream') ? 'dream' : null;
+    if (id === 'arena_embers') return have('arena') ? 'arena' : null;
     if (/^scave_/.test(id)) { var s = /frostpeak|palewaste/.test(id) ? 'cave_ice' : /cinderpeak|burningthroat/.test(id) ? 'cave_lava' : 'cave'; return have(s) ? s : null; }
     return null;
   }
@@ -5366,12 +5399,14 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function fillPat(g, im, x, y, w, h) { var p = g.createPattern(im, 'repeat'); g.fillStyle = p; g.fillRect(x, y, w, h); }
   function shade(g, x, y, w, h, dx, dy, a) { var x1 = dx < 0 ? x + w : x, y1 = dy < 0 ? y + h : y, gr = g.createLinearGradient(x1, y1, x1 + dx * w, y1 + dy * h); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
   function ready(s) {
+    if (KIT[s].own) return Object.keys(EV_HDDUN[s]).every(function (n) { return img(s, n); });
     var K = KIT[s], need = ['k_floor', 'k_cap'].concat(K.plain.concat(K.feat).map(function (i) { return 'k_face' + i; }), K.vars.map(function (i) { return 'k_var' + i; }));
     if (K.cave) need = need.concat(['k_left', 'k_right', 'k_bottom']); else need.push('door_open');
     return Object.keys(EV_HDDUN[s]).filter(function (n) { return !img(s, n); }).length === 0 && need.every(function (n) { return img(s, n); });
   }
   function bake(A, s) {
     if (!ready(s)) return null;
+    if (KIT[s].own) return KIT[s].own(A, s);
     var K = KIT[s], M = EV.map, w = M.w, h = M.h, W = w * T, H = h * T, C = canvas(W, H), g = C[1], x, y;
     var G = [], liq = []; for (y = 0; y < h; y++) { G.push([]); for (x = 0; x < w; x++) { var k = kindOf(M.tile(x, y)); G[y].push(k); if (k === 'water' || k === 'lava') liq.push([x, y, k]); } }
     function wall(x, y) { return !!(G[y] && G[y][x] === 'wall'); }
@@ -5441,6 +5476,49 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
         if (cr) lights.push([bx / 2, (by - 12) / 2]); } });
     return { cv: C[0], liq: liq, lights: lights, s: s };
   }
+  // ---- memory rooms: a dream floor adrift, ruined walls and the way-back arch along the far edge ----
+  function floorOf(g, A, s, W, H, w, h) {
+    fillPat(g, img(s, 'k_floor'), 0, 0, W, H);
+    for (var y = 2; y < h - 3; y += 2) for (var x = 2; x < w - 3; x += 2) { var r = hash(x + A.id.charCodeAt(A.id.length - 1), y * 5); if (s !== 'dream' && r < .12) g.drawImage(img(s, 'k_var' + (r < .06 ? 0 : 1)), x * T, y * T); }
+  }
+  function stand(g, im, cx, by) { g.drawImage(im, Math.round(cx - im.width / 2), Math.round(by - im.height)); }
+  function bakeDream(A, s) {
+    var M = EV.map, w = M.w, h = M.h, W = w * T, H = h * T, C = canvas(W, H), g = C[1], x, y, lights = [];
+    floorOf(g, A, s, W, H, w, h);
+    var em = img(s, 'k_emblem'); g.drawImage(em, Math.floor((W / 2 - 48) / T) * T, Math.floor((H / 2 - 32) / T) * T);
+    function neb(px, py, i) { g.drawImage(img(s, 'k_neb' + i), px, py); }
+    for (x = 0; x < w; x++) { neb(x * T, 0, 1 + (x % 2)); neb(x * T, (h - 1) * T, 1 + ((x + 1) % 2)); }
+    for (y = 1; y < h - 1; y++) { neb(0, y * T, 4); neb((w - 1) * T, y * T, 6); }
+    neb(0, 0, 0); neb((w - 1) * T, 0, 3); neb(0, (h - 1) * T, 7); neb((w - 1) * T, (h - 1) * T, 8);
+    g.fillStyle = 'rgba(12,8,30,.45)'; g.fillRect(0, 0, W, T); g.fillRect(0, (h - 1) * T, W, T); g.fillRect(0, T, T, H - 2 * T); g.fillRect((w - 1) * T, T, T, H - 2 * T);
+    shade(g, T, T, W - 2 * T, 10, 0, 1, .35);
+    var base = T + 12;
+    stand(g, img(s, 'k_portal'), W / 2, T + 30);
+    [-1, 1].forEach(function (d) {
+      stand(g, img(s, d < 0 ? 'k_ruin0' : 'k_ruin1'), W / 2 + d * 176, base); stand(g, img(s, d < 0 ? 'k_stub0' : 'k_stub1'), W / 2 + d * 328, base);
+      stand(g, img(s, 'k_pillar'), W / 2 + d * 72, base); var bx = W / 2 + d * 250; stand(g, img(s, 'k_braz0'), bx, base); lights.push([bx / 2, (base - 22) / 2]);
+      var qx = d < 0 ? 16 : W - 16; stand(g, img(s, d < 0 ? 'k_cryst0' : 'k_cryst1'), qx, 5 * T); stand(g, img(s, d < 0 ? 'k_cryst1' : 'k_cryst0'), qx, (h - 2) * T); lights.push([qx / 2, (5 * T - 14) / 2]);
+    });
+    return { cv: C[0], liq: [], lights: lights, s: s };
+  }
+  // ---- the Arena of Embers: raked sand inside a bannered stone ring ----
+  function bakeArena(A, s) {
+    var M = EV.map, w = M.w, h = M.h, W = w * T, H = h * T, C = canvas(W, H), g = C[1], x, y, lights = [];
+    floorOf(g, A, s, W, H, w, h);
+    g.drawImage(img(s, 'k_emblem'), W / 2 - 32, 9 * T - 32);
+    var cap = img(s, 'k_cap'), wall = img(s, 'k_wall0'), k = KIT[s];
+    function coping(px, py, pw, ph, im) { g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); if (ph > pw) for (var yy = py; yy < py + ph; yy += im.height) g.drawImage(im, px, yy); else for (var xx = px; xx < px + pw; xx += im.width) g.drawImage(im, xx, py); g.restore(); }
+    [0, w - 1].forEach(function (cx) { var px = cx * T; g.fillStyle = k.dark; g.fillRect(px, 0, T, H); coping(cx ? px : px + T - 16, 0, 16, H, turned(cap, cx ? 1 : 3)); shade(g, cx ? px - 10 : px + T, T, 10, H - 2 * T, cx ? -1 : 1, 0, .3); });
+    g.fillStyle = k.dark; g.fillRect(0, (h - 1) * T, W, T);
+    for (x = 0; x < w; x++) if (/wall/.test(M.tile(x, h - 1))) coping(x * T, (h - 1) * T, T, 16, cap); else shade(g, x * T, (h - 1) * T - 6, T, T + 6, 0, -1, .85);
+    // far wall: the bannered piece end to end; it stands one and a half tiles high over its one-tile footing
+    var top = 3 * T / 2 - wall.height, step = wall.width - 2;
+    for (x = 0; x < W; x += step) g.drawImage(wall, x, top);
+    shade(g, T, 3 * T / 2, W - 2 * T, 10, 0, 1, .4);
+    [6.5, 23.5].forEach(function (c) { stand(g, img(s, 'k_braz'), c * T, 2 * T - 6); lights.push([c * T / 2, (2 * T - 28) / 2]); });
+    stand(g, img(s, 'k_rubble0'), 2 * T, 2 * T - 4); stand(g, img(s, 'k_rubble1'), W - 2 * T, 2 * T - 4);
+    return { cv: C[0], liq: [], lights: lights, s: s };
+  }
   var cache = { area: null };
   // legacy floor litter is redrawn from the HD clutter art (world bundle) at the same spots
   var LITTER = { pot_broken: 'clut_pot_broken', urns: 'clut_urn', rubble: 'clut_rubble_a', rubble2: 'clut_rubble_b', bl_rubble: 'clut_rubble_c', floor_crack: 'clut_crack', moss: 'clut_moss', roots: 'clut_roots' };
@@ -5450,6 +5528,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (e.kind !== 'lk_deco' && e.kind !== 'decal') return; e.dead = true;
       var n = String(e.spr || e.p || ''), id = LITTER[n]; if (!id) return;
       if ((n === 'moss' || n === 'roots') && !/^(hive|cave|gallows)/.test(s)) return;
+      if (s === 'dream' || s === 'arena') return;
       if (/^(mirror|temple)$/.test(s) && !/crack|rubble_c/.test(id)) return;
       if (e.x * 2 < 2 * T || e.x * 2 > (EV.map.w - 2) * T || e.y * 2 < 3 * T || e.y * 2 > (EV.map.h - 1) * T) return;
       if (out.some(function (q) { return Math.abs(q[1] - e.x * 2) < 40 && Math.abs(q[2] - e.y * 2) < 32; })) return;
@@ -5474,7 +5553,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
           cx.beginPath(); if (!same(0, -1)) { cx.moveTo(px, py + 1); cx.lineTo(px + T, py + 1); } if (!same(0, 1)) { cx.moveTo(px, py + T - 1); cx.lineTo(px + T, py + T - 1); } if (!same(-1, 0)) { cx.moveTo(px + 1, py); cx.lineTo(px + 1, py + T); } if (!same(1, 0)) { cx.moveTo(px + T - 1, py); cx.lineTo(px + T - 1, py + T); } cx.stroke(); });
       });
     });
-    if (EV.light) cache.lights.forEach(function (l) { EV.light.add(l[0], l[1], 26, /ice/.test(s) ? 'rgba(160,220,255,' : /lava/.test(s) ? 'rgba(255,150,80,' : 'rgba(150,230,220,'); });
+    if (EV.light) cache.lights.forEach(function (l) { EV.light.add(l[0], l[1], 26, /ice|dream/.test(s) ? 'rgba(160,220,255,' : /lava|arena/.test(s) ? 'rgba(255,150,80,' : 'rgba(150,230,220,'); });
   }
   var inst = P.install;
   P.install = function () {
@@ -5486,10 +5565,126 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
           for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) cx.drawImage(im, x0 + i * T + ((T - im.width) >> 1), y0 + (j + 1) * T - im.height); }); }; return o; };
     var mr = EV.map.render; EV.map.render = function () { var self = this, a = arguments; return asKit(function () { var o = mr.apply(self, a); try { draw(); } catch (e) { console.warn('HD kit draw', e); } return o; }, self, a); };
     var wr = W.render; W.render = function () { return asKit(wr, this, arguments); };
-    var lr = EV.light.render; EV.light.render = function () { return asKit(lr, this, arguments); };
+    var ea = EV.game.enterArea; EV.game.enterArea = function () { var o = ea.apply(this, arguments), A = EV.map.area; if (A && /^memv\d/.test(A.id || '') && have('dream')) A.dark = .08; return o; };
+    // the dream floor carries the memory mood itself: stand the old sepia multiply (data/25_r14) down over it
+    var lr = EV.light.render; EV.light.render = function () { var A = EV.map && EV.map.area, m = A && A.memory; if (!m || kitOf(A) !== 'dream') return asKit(lr, this, arguments); A.memory = null; try { return asKit(lr, this, arguments); } finally { A.memory = m; } };
     return r;
   };
   P.kits17u = { kitOf: kitOf };
+})();
+
+// ===== HD play mode: painted lava and biome water, painted stair flights (art/hd/world/liq_*, stair_*) =====
+// Paint only. The organic shore mask, shore shading, collision and elevation rules are the look pass's and are untouched.
+(function () {
+  var P = EV.HDP; if (!P) return;
+  function img(id) { return P.world17u ? P.world17u.img(id) : null; }
+  var WATER = { 'Coral Coast': 'liq_sea' };
+  function regionOf(A) { var sc = EV.WORLD && EV.WORLD.screens[A.pid]; return sc ? sc.region || '' : ''; }
+  // (swamp and ice swatches were tried: murkier than the existing lake water, so left out)
+  var buf, bg;
+  // fill the masked part of the view with a painted swatch that drifts by whole pixels
+  function fill(mask, tex, dx, dy) {
+    var R = EV.RS, cam = EV.cam, VW = EV.W * R, VH = EV.H * R, ox = Math.round(cam.rx * R), oy = Math.round(cam.ry * R), n = tex.width;
+    if (!buf || buf.width !== VW || buf.height !== VH) { buf = document.createElement('canvas'); buf.width = VW; buf.height = VH; bg = buf.getContext('2d'); }
+    bg.globalCompositeOperation = 'source-over'; bg.clearRect(0, 0, VW, VH);
+    var x0 = -(((ox - dx) % n + n) % n), y0 = -(((oy - dy) % n + n) % n);
+    for (var y = y0; y < VH; y += n) for (var x = x0; x < VW; x += n) bg.drawImage(tex, x, y);
+    bg.globalCompositeOperation = 'destination-in'; bg.imageSmoothingEnabled = false; bg.drawImage(mask, ox, oy, VW, VH, 0, 0, VW, VH);
+    EV.gfx.cx.drawImage(buf, 0, 0, VW, VH, ox / R, oy / R, EV.W, EV.H);
+  }
+  function wrapLiquids() {
+    var LK = EV.look; if (!LK || !LK.render) return;
+    var render = LK.render;
+    LK.render = function () {
+      var A = EV.map.area; if (!LK.owns(A)) return render.apply(this, arguments);
+      var L = LK.get(A), lava = L && L.lmask && img('liq_lava'), wat = L && L.wmask && !L.skyM && img(WATER[regionOf(A)] || '');
+      if (!lava && !wat) return render.apply(this, arguments);
+      var t = EV.game.t || 0, lm = L.lmask, wm = L.wmask;
+      // painted liquid first; the look pass then lays its shore shading and banks over it
+      if (lava) { fill(lm, lava, Math.floor(t * 3), Math.floor(t * 1.5)); L.lmask = null; }
+      if (wat) { fill(wm, wat, Math.floor(t * 6), Math.round(Math.sin(t * .7) * 2)); L.wmask = null; }
+      try { return render.apply(this, arguments); } finally { L.lmask = lm; L.wmask = wm; }
+    };
+  }
+  // stair flights that climb a face (elevation kind '=' under higher ground)
+  function stairs() {
+    var A = EV.map.area, E = A && EV.map.E; if (!E || !E.K || A.indoor) return;
+    var mid = img('stair_mid'), l = img('stair_l'), r = img('stair_r'); if (!mid || !l || !r) return;
+    var cam = globalThis.EmberveilBridge92.view(EV.cam), cx = EV.gfx.cx, x0 = Math.max(0, Math.floor(cam.x / 32)), y0 = Math.max(1, Math.floor(cam.y / 32) - 2);
+    var x1 = Math.min(EV.map.w - 1, x0 + 21), y1 = Math.min(EV.map.h - 1, y0 + 15);
+    cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      if (E.K[y][x] !== '=') continue; var up = E.lvl[y - 1][x], me = E.lvl[y][x]; if (!(up > me)) continue;
+      var below = E.K[y + 1] && E.K[y + 1][x], h = (E.tall && (below === '=' || below === '/') ? 32 : 10 + 6 * Math.min(3, up - me)) * 2;
+      var X = x * 32 - cam.x, Y = y * 32 - cam.y, sx = (x * 32) % (mid.width - 32 + 1);
+      cx.drawImage(mid, sx, 0, 32, Math.min(64, h), X, Y, 32, Math.min(64, h));
+      if (E.K[y][x - 1] !== '=') cx.drawImage(l, 0, 0, l.width, Math.min(64, h), X, Y, l.width, Math.min(64, h));
+      if (E.K[y][x + 1] !== '=') cx.drawImage(r, 0, 0, r.width, Math.min(64, h), X + 32 - r.width, Y, r.width, Math.min(64, h));
+    }
+    cx.restore();
+  }
+  var inst = P.install;
+  P.install = function () {
+    var out = inst.apply(this, arguments);
+    try {
+      wrapLiquids();
+      var mr = EV.map.render; EV.map.render = function () { var o = mr.apply(this, arguments); try { stairs(); } catch (e) { console.warn('HD stairs', e); } return o; };
+    } catch (err) { console.warn('HD terrain', err); }
+    return out;
+  };
+})();
+
+// ===== HD play mode (?hd=1): painted weather particles (art/hd/weather4, cut from ev_weather_fx) =====
+// The screen-tiled weather of data/24_r13 keeps its drift and alpha; only the tile frames are rebuilt from painted
+// flakes, drops, leaves and embers. Wind and meteor weather (code-drawn in data/15) get tiles of their own, and the
+// code-drawn embers / snow specks of data/18b give way to the painted ones. Drawing only.
+(function () {
+  var P = EV.HDP; if (!P) return;
+  var done = false, EMBERS = {}, DOTS = [];
+  function seeded(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  for (var i = 0, r0 = seeded(9157); i < 30; i++) DOTS.push({ x: r0() * 640, y: r0() * 360, p: r0() * 6.28, s: .4 + r0(), v: (r0() * 5) | 0 });
+  function img(n) { return P.world17u && P.world17u.img(n); }
+  function set(n, count) { var a = []; for (var i = 0; i < count; i++) { var m = img(n + i); if (!m) return null; a.push(m); } return a; }
+  // eight frames of one tile: each particle sways a little around its own spot and wraps across the tile edges
+  function tiles(base, art, n, w, h, sway, seed) {
+    var R = seeded(seed), list = [], f, i;
+    for (i = 0; i < n; i++) list.push({ x: (i % Math.ceil(Math.sqrt(n)) + R()) * w / Math.ceil(Math.sqrt(n)), y: R() * h, p: R() * 6.28, m: art[i % art.length] });
+    for (f = 0; f < 8; f++) {
+      var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      list.forEach(function (q) { var x = Math.round(q.x + Math.sin(f / 8 * 6.2832 + q.p) * sway), y = Math.round(q.y);
+        [0, -w, w].forEach(function (ox) { [0, -h, h].forEach(function (oy) { g.drawImage(q.m, ((x % w) + w) % w + ox, ((y % h) + h) % h + oy); }); }); });
+      EV.assets.pages.push(c); EV.assets.S[base + f] = [EV.assets.pages.length - 1, 0, 0, w, h, 0, 0];
+    }
+  }
+  function setup() {
+    if (done || !EV.FXT || !EV.assets.ready) return;
+    var flake = set('flake', 5), drop = set('drop', 4), leaf = set('leaf', 6), ember = set('ember', 5), star = img('star');
+    if (!flake || !drop || !leaf || !ember || !star) return;
+    done = true;
+    tiles('fx_snow', flake, 7, 128, 128, 3, 11);
+    tiles('fx_rain', drop, 11, 128, 128, 0, 23);
+    tiles('fx_ash', ember, 5, 128, 128, 2, 37);
+    tiles('fx_leaf4', leaf, 4, 192, 160, 6, 41); EV.FXT.wind = ['fx_leaf4', 8, .95, null, 70, 14];
+    tiles('fx_star4', [star], 1, 384, 320, 0, 5); EV.FXT.meteor = ['fx_star4', 1, .95, null, 90, 90];
+    var A = EV.AMB || {};
+    for (var k in A) { if (A[k].ember) { EMBERS[k] = A[k].n; delete A[k].ember; } if (k === 'Frostpeak' || k === 'Pale Waste') delete A[k].spore; }
+  }
+  function embers() {
+    var M = EV.map; if (EV.game.mode !== 'play' || !M.area || !M.area.elev || M.area.indoor) return;
+    var s = EV.elev.SK && EV.elev.SK[M.area.pid], n = s && EMBERS[s.region]; if (!n) return;
+    var cx = EV.gfx.cx, t = EV.game.t; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+    for (var i = 0; i < n && i < DOTS.length; i++) { var d = DOTS[i], m = img('ember' + d.v); if (!m) continue;
+      var x = ((d.x + Math.sin(t * .8 + d.p) * 12) % 640 + 640) % 640, y = ((d.y - t * 28 * d.s) % 360 + 360) % 360;
+      cx.globalAlpha = .65 + .35 * Math.sin(t * 3 + d.p); cx.drawImage(m, Math.round(x), Math.round(y)); }
+    cx.restore();
+  }
+  var inst = P.install;
+  P.install = function () {
+    var r = inst.apply(this, arguments);
+    for (var i = 0; i < 6; i++) { img('flake' + i); img('drop' + i); img('leaf' + i); img('ember' + i); } img('star');
+    var gr = EV.game.render; EV.game.render = function () { setup(); var o = gr.apply(this, arguments); embers(); return o; };
+    return r;
+  };
 })();
 
 // ===== HD play mode: small per-screen scene fixes (drawing / dressing only; story data untouched) =====
@@ -5519,6 +5714,35 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   P.install = function () { var r = inst.apply(this, arguments); try { wrapAreas(); wrapLabels(EV.world); } catch (err) { console.warn('HD scene', err); } return r; };
 })();
 
+// ===== HD play mode (?hd=1): painted story stills (art/hd/stills4) =====
+// A still comes up when its line is spoken and stays behind the dialogue box until that dialogue closes (the lower
+// part of each painting is left dark for the text). The older 4 s stills of src/17m are untouched.
+(function () {
+  var P = EV.HDP; if (!P) return;
+  var RULES = [[/Morning already\? The light feels strange/i, 'still_intro'], [/figure steps out of the Veil|crowned figure steps out|thorned crown steps through/i, 'still_act1'],
+    [/CORWIN\. LAMPLIGHTER/, 'still_grave'], [/His crown rolls away|^One last bow/i, 'still_end_a'], [/plants flowers on his brother.s grave/i, 'still_end_b']];
+  var cur = null, ims = {};
+  function img(n) { var a = ims[n]; if (a === undefined) { var src = window.EV_HDSTILL && EV_HDSTILL[n]; a = ims[n] = src ? new Image() : null; if (a) a.src = src; } return a && a.complete && a.naturalWidth ? a : null; }
+  var inst = P.install;
+  P.install = function () {
+    var r = inst.apply(this, arguments), U = EV.ui;
+    if (window.EV_HDSTILL) Object.keys(EV_HDSTILL).forEach(img);
+    var uu = U.update; U.update = function (dt) {
+      var o = uu.apply(this, arguments), d = U.dlg, L = d && d.lines && d.lines[d.i];
+      if (L && typeof L.text === 'string') RULES.some(function (q) { if (q[0].test(L.text)) { if (!cur || cur.n !== q[1] || cur.d !== d) cur = { n: q[1], d: d, t: (EV.game.t || 0) }; return true; } });
+      if (cur && d !== cur.d) cur = null;
+      return o;
+    };
+    var ur = U.render; U.render = function () {
+      var im = cur && U.dlg === cur.d && img(cur.n);
+      if (im) { var cx = EV.gfx.cx, a = Math.max(0, Math.min(1, ((EV.game.t || 0) - cur.t) / .7)); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.globalAlpha = a; cx.drawImage(im, 0, 0); cx.restore(); }
+      return ur.apply(this, arguments);
+    };
+    EV.HDSTILLS = { current: function () { return cur && cur.n; } };
+    return r;
+  };
+})();
+
 // ===== HD play mode: painted characters, creatures, portraits, item icons and effects (ev_*_20261222 sheets), flag-only =====
 // Art: art/hd/chars/*.png (cut by art/hd/chars/build_chars.py); build.sh bundles the names in files.json as window.EV_HDCHARS / EV_HDCHARMETA.
 // Everything here wraps the finished kinds AFTER the other boot installs, so no other HD module is edited. Drawing only:
@@ -5539,13 +5763,20 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   // take over e.draw without breaking accessor-based draws from earlier HD modules; `ready` false = previous draw
   function over(e, ready, fn) {
     var d = Object.getOwnPropertyDescriptor(e, 'draw'), acc = !!(d && d.get), plain = acc ? null : e.draw, sh = e.shadow;
-    function prev() { return acc ? d.get.call(e) : plain; }
-    function draw() {
-      if (e.hidden) return;
-      if (!ready()) { if (e._hdcSh) { e.shadow = sh; e._hdcSh = 0; } var f = prev(); return f && f.apply(this, arguments); }
-      return fn.call(this, prev);
+    // Reading e.draw gives a function tied to what was underneath at that moment, so a later wrapper
+    // (var dr = e.draw; e.draw = function () { dr(); ... }) calls down the chain instead of back into itself.
+    var cached = null;
+    function make(under) {
+      function prev() { return under; }
+      return function () {
+        if (e.hidden) return;
+        if (!ready()) { if (e._hdcSh) { e.shadow = sh; e._hdcSh = 0; } return under && under.apply(this, arguments); }
+        return fn.call(this, prev);
+      };
     }
-    Object.defineProperty(e, 'draw', { configurable: true, enumerable: true, get: function () { return draw; }, set: function (v) { if (v === draw) return; if (acc) d.set.call(e, v); else plain = v; } });
+    Object.defineProperty(e, 'draw', { configurable: true, enumerable: true,
+      get: function () { return cached || (cached = make(acc ? d.get.call(e) : plain)); },
+      set: function (v) { if (v === cached) return; if (acc) d.set.call(e, v); else plain = v; cached = null; } });
   }
   function wrapKind(kind, f) { var k = W.kinds[kind]; if (!k) return; W.kinds[kind] = function (e, s) { var r = k.apply(this, arguments); if (on()) f(e, s || {}); return r; }; }
 
@@ -5916,6 +6147,29 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   var boot = EV.boot; EV.boot = function () { install(); EV.boot = boot; return boot.apply(this, arguments); };
 })();
 
+// Tapping the screen: picks a save slot on the title and turns the page of a dialogue box. The A button still works.
+(function () {
+  if (typeof window === 'undefined' || !window.addEventListener) return;
+  var start = {};
+  window.addEventListener('touchstart', function (e) {
+    for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; start[t.identifier] = { x: t.clientX, y: t.clientY, at: Date.now() }; }
+  }, true);
+  window.addEventListener('touchend', function (e) {
+    var G = EV.game, I = EV.input, cv = EV.gfx && EV.gfx.cx && EV.gfx.cx.canvas;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i], s = start[t.identifier]; delete start[t.identifier];
+      if (!s || !G || !cv || Date.now() - s.at > 450 || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14) continue;
+      var el = document.elementFromPoint(t.clientX, t.clientY);
+      if (el && el.dataset && el.dataset.a) continue; // a game button does its own job
+      if (G.mode === 'title') {
+        var r = cv.getBoundingClientRect(), x = (t.clientX - r.left) / r.width * EV.W, y = (t.clientY - r.top) / r.height * EV.H, hd = EV.HD && EV.HD.on;
+        for (var n = 0; n < 3; n++) { var top = hd ? 50 + n * 18.6 : 120 + n * 30, h = hd ? 17 : 24; if (x > EV.W / 2 - 100 && x < EV.W / 2 + 100 && y >= top - 1 && y <= top + h + 1) G.sel = n; }
+        I.tlatch.attack = true;
+      } else if (G.mode === 'play' && EV.ui.dlg && !EV.ui.choice && !EV.ui.menu) I.tlatch.attack = true;
+    }
+  }, true);
+})();
+
 // ===== Music data: compact composer -> stems. Each area theme: melody (catchy, repeating), strings pad, bass, harp arps, combat drums/horns stem =====
 (function () {
   var NN = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -6274,9 +6528,19 @@ EV.AREAS.register('crypt', { name: 'Thorn Crypt', music: 'dungeon', start: [14, 
     { say: [{ name: 'Wisp', portrait: 'p_wisp_shock', text: 'Oh! A person! A real one! I have been stuck in that flower since the roots went bad.' }, { name: 'Wisp', portrait: 'p_wisp_happy', text: 'I am Wisp. The roots hate my light — let me come with you and they will get out of our way!' },
       { name: 'Wisp', portrait: 'p_wisp', text: 'Press F (W on touch, RB on a controller) and I will GLOW — it lights dark places and shows hidden things.' }, { name: 'Wisp', portrait: 'p_wisp', text: 'Press Z or C (hold W on touch) to switch me to FETCH: I can grab things you cannot reach. My green bar is our magic.' }] },
     { quest: ['roots', 1] }, { bond: 3 }] });
+  // the way home opens once the last words are said, well clear of where Kael stands, so it cannot whisk him off mid-scene
+  function openWayHome() {
+    var p = W.player, spots = [[240, 196], [128, 140], [352, 140]];
+    var far = function (s) { return Math.hypot(s[0] - p.x, s[1] - p.y); };
+    var at = spots.filter(function (s) { return far(s) > 64; })[0] || spots.slice().sort(function (a, b) { return far(b) - far(a); })[0];
+    W.spawn('prop', { p: 'warp', x: at[0], y: at[1] });
+    var n = W.spawn('exit', { x: at[0], y: at[1], w: 10, h: 8, to: 'hearthmoor', at: [9, 13] }), up = n.update, armed = false;
+    n.update = function (dt) { var k = W.player; if (!armed) { armed = Math.abs(k.x - n.x) > 20 || Math.abs(k.y - n.y) > 18; return; } up(dt); };
+  }
   EV.SCRIPTS.register('gnarlDown', { steps: [{ wait: 1.2 }, { flag: 'gnarlDown' },
-    { call: function () { var b = { x: 15 * 16, y: 6 * 16 }; W.spawn('collectible', { c: 'heartc', flag: 'rh_hc', x: b.x, y: b.y + 20 }); W.spawn('prop', { p: 'warp', x: b.x, y: b.y + 60 }); W.spawn('exit', { x: b.x, y: b.y + 60, w: 10, h: 8, to: 'hearthmoor', at: [9, 13] }); EV.audio.play('dungeon'); } },
+    { call: function () { W.spawn('collectible', { c: 'heartc', flag: 'rh_hc', x: 15 * 16, y: 6 * 16 + 20 }); EV.audio.play('dungeon'); } },
     { say: [{ name: 'Wisp', portrait: 'p_wisp_happy', text: 'The rot is burning out of it... Gnarlroot is breathing again!' }, { name: 'Gnarlroot', portrait: null, text: '...little ember... thank you... the Hollow... took the first Light... it goes for your home...' }, { name: 'Kael', portrait: 'p_kael_shock', text: 'Home? Corwin!' }, { name: 'Wisp', portrait: 'p_wisp_shock', text: 'Grab the heart and step on the light circle — it will take us straight to Hearthmoor!' }] },
+    { call: openWayHome },
     { quest: ['roots', 3] }] });
   EV.SCRIPTS.register('homeHurt', { steps: [{ wait: 0.5 },
     { say: [{ name: 'Marigold', portrait: 'p_marigold_worried', text: 'Kael! Thank the ember you are back. Something came out of the Hollow — a shadow with no face.' }, { name: 'Marigold', portrait: 'p_marigold_sad', text: 'Corwin stood in front of your door and would not let it pass. He is hurt, Kael. Badly.' }] },
@@ -9447,8 +9711,8 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
     if (a === 'cycle') return mode === 'pad' ? 'the right stick' : mode === 'touch' ? 'hold W' : keyName((I.keymap.cycleL || [])[0]) + ' / ' + keyName((I.keymap.cycleR || [])[0]);
     if (mode === 'touch') return TOUCHN[a] || a; if (mode === 'pad') { var b = (I.padmap[a] || [])[0]; return b == null ? '—' : PADN[family()][b] || ('B' + b); } return keyName((I.keymap[a] || [])[0]); };
   EV.JF.keyName = keyName; EV.JF.padName = function (i) { return PADN[family()][i] || ('B' + i); };
-  var HINTS = [[/Press F to call on my light\./g, 'Press {wisp} to call on my light.'], [/Press Q \(or a trigger\) to lock on/g, 'Press {lock} to lock on'], [/Lock on with Q, cycle with Z and C/g, 'Lock on with {lock}, cycle with {cycle}'],
-    [/\(Walk up and press A \/ E\.\)/g, '(Walk up and press {interact}.)'], [/Press F \(W on touch, RB on a controller\)/g, 'Press {wisp}'], [/Press Z or C \(hold W on touch\)/g, 'Press {cycle}'], [/lock on \(Q\)/g, 'lock on ({lock})'],
+  var HINTS = [[/Press F to call on my light\./g, 'Press {wisp} to call on my light.'], [/Press Q \(or a trigger\) to lock on/g, 'Press {lock} to lock on'], [/Lock on with Q, cycle with Z and C/g, function () { return I.mode === 'touch' ? 'Lock on with {lock}, tap {lock} again to switch target' : 'Lock on with {lock}, cycle with {cycle}'; }],
+    [/\(Walk up and press A \/ E\.\)/g, '(Walk up and press {interact}.)'], [/Press F \(W on touch, RB on a controller\)/g, 'Press {wisp}'], [/Press Z or C \(hold W on touch\)/g, function () { return I.mode === 'touch' ? 'Hold {wisp}' : I.mode === 'pad' ? 'Use the right stick' : 'Press {cycle}'; }], [/lock on \(Q\)/g, 'lock on ({lock})'],
     [/\(F\)/g, '({wisp})'], [/\(B \/ K\)/g, '({item})'], [/: B \/ K/g, ': {item}'], [/\(M \/ Back\)/g, '({map})'], [/Hold A to swing\.\.\. well, press it\./g, 'Press {attack} to swing.'], [/Press A to rise again/g, 'Press {attack} to rise again']];
   EV.keyText = U.keyText = function (t) { if (typeof t !== 'string') return t; HINTS.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t.replace(/\{(attack|item|item2|roll|shield|lock|wisp|interact|context|menu|map|cycle)\}/g, function (m, a) { return EV.btn(a); }); };
   U.say = function (lines, done) { lines = lines.map(function (L) { return typeof L === 'string' ? { text: U.keyText(L) } : Object.assign({}, L, { text: U.keyText(L.text) }); }); var pg = U.paginate(lines); if (U.dlg) { var cur = U.dlg, d0 = cur.done; cur.lines = cur.lines.concat(pg); if (done) cur.done = function () { if (d0) d0(); done(); }; return; } U.dlg = { lines: pg, i: 0, ch: 0, done: done }; };
@@ -9648,9 +9912,9 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
   HM.objects = HM.objects.filter(function (o) { return !(o.k === 'prop' && o.p === 'lamp'); }); LAMPS.forEach(function (l, i) { HM.objects.push({ k: 'roundlamp', i: i, x: l[0], y: l[1] }); });
   // Corwin walks the round: he drifts to stand beside the next lamp
   var _gu = EV.game.update; EV.game.update = function (dt) { _gu.apply(EV.game, arguments); var s = S(); if (!s || EV.game.mode !== 'play') return;
-    if (s.area === 'hearthmoor' && s.flags.round && !s.flags.prologue) { var c = W.find(function (o) { return o.kind === 'npc' && o.def && o.def.id === 'corwin'; }); if (c) { var nx = 0; while (s.flags['rlamp_' + nx]) nx++; var L = LAMPS[Math.min(4, nx)], tx = L[0] * 16 + 24, ty = L[1] * 16 + 20, d = Math.hypot(tx - c.x, ty - c.y); if (d > 2) { c.x += (tx - c.x) / d * Math.min(d, 60 * dt); c.y += (ty - c.y) / d * Math.min(d, 60 * dt); c.walking = true; } } }
+    if (s.area === 'hearthmoor' && s.flags.round && !s.flags.prologue) { var c = W.find(function (o) { return o.kind === 'npc' && o.def && o.def.id === 'corwin'; }); if (c) { var nx = 0; while (s.flags['rlamp_' + nx]) nx++; var L = LAMPS[Math.min(4, nx)], tx = L[0] * 16 + 24, ty = L[1] * 16 + 20; if (EV.HD && EV.HD.on && Math.abs(tx - c.x) > 24) { ty = Math.min(ty, 200); if (c.y - ty > 3) tx = c.x; } /* HD: by the road, not behind the chapel */ var d = Math.hypot(tx - c.x, ty - c.y); if (d > 2) { c.x += (tx - c.x) / d * Math.min(d, 60 * dt); c.y += (ty - c.y) / d * Math.min(d, 60 * dt); c.walking = true; } } }
     // mask 1: as soon as the Thornwood tower is lit (mid Area 1)
-    if (s.area === 'thornwood' && s.map.lamp_tower && !s.flags.beat_1a && !U.busy() && !EV.game.fading) { s.flags.beat_1a = 1; EV.script.run(MASK1()); }
+    if (s.area === 'thornwood' && s.map.lamp_tower && s.flags.beat_w_B6 && !s.flags.beat_1a && !U.busy() && !EV.game.fading) { s.flags.beat_1a = 1; EV.script.run(MASK1()); }
   };
   function spawnIvo() { if (W.find(function (o) { return o.kind === 'ivo'; })) return; var tw = W.find(function (o) { return o.kind === 'tower'; }); var ivo = W.spawn('ivo', { x: (tw ? tw.x : 400) - 40, y: (tw ? tw.y : 200) + 10 }); W.add = W.add.filter(function (q) { return q !== ivo; }); W.ents.push(ivo); }
   function MASK1() { var st = [{ call: spawnIvo }, { wait: .3 }, { say: [say('Masked stranger', '*clap.* *clap.* *clap.* Bravo. Truly. A boy lights a candle, and the world is saved. I\'d have hired more trumpets.'), say('Masked stranger', 'No, no, don\'t bow. Save it. You\'ll need your strength for the second act. The second act is where I usually kill someone.'), { text: 'He bows — a deep, perfect bow — and folds into his own shadow. A white theatre mask lies on the moss, smiling.' }, say('Wisp', 'I don\'t like him. I don\'t know why I don\'t like him.', 'p_wisp_shock')] }, { call: function () { EV.sets.add('ivo_mask', 'm1', 'Comedy'); var iv = W.find(function (o) { return o.kind === 'ivo'; }); if (iv) { iv.leaving = 1; W.spawn('ivomask', { x: iv.x, y: iv.y + 4 }); } } }]; return st; }
@@ -12622,6 +12886,7 @@ EV.WRITING={"story":{"meta":{"what":"Full scene scripts for every story beat. Li
     if (id === 'B11') at = 'eastroad';
     var cf = c ? function () { return EV.script.cond(c); } : function () { var k = EV.story.chapter(); return k >= lo && k <= lo + 3; };
     if (/night/i.test(b.at)) { var c0 = cf; cf = function () { var h = EV.time.hour(); return c0() && (h >= 20 || h < 5); }; }
+    if (id === 'B6') cf = function () { return !!(EV.state.map && EV.state.map.lamp_tower); }; // "the tower is lit" was playing on merely walking into Thornwood
     var nb = { id: 'w_' + id, at: at, if: cf, steps: steps(b.lines) };
     if (b.choices) nb.steps.push({ choice: b.choices.map(function (ch) { return { text: ch.text, then: [{ flag: ch.flag }].concat(ch.after && ch.after.length ? steps(ch.after) : []) }; }) });
     EV.story.beats.push(nb); used[id] = 1; REP.newBeats.push(id + '@' + at);
@@ -13106,12 +13371,29 @@ EV.WRITING={"story":{"meta":{"what":"Full scene scripts for every story beat. Li
     for (var y = oy; y < H; y += th) for (var x = ox; x < W; x += tw) c.drawImage(im, s[1], s[2], s[3], s[4], x, y, tw, th);
     c.restore();
   }
+  // two dozen soft lights, each with its own place, drift and blink, on a field wider than the screen so none repeats in view
+  var DOT = null;
+  function frac(n) { var v = Math.sin(n) * 43758.5453; return v - Math.floor(v); }
+  function mod(a, m) { return ((a % m) + m) % m; }
+  function fireflies(alpha) {
+    if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 32; var g = DOT.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,250,200,1)'); gr.addColorStop(.25, 'rgba(215,255,140,.6)'); gr.addColorStop(1, 'rgba(180,255,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+    var c = EV.gfx.cx, Wd = c.canvas.width, H = c.canvas.height, t = EV.game.t, cam = EV.cam || {}, sw = Wd * 1.6, sh = H * 1.6, k = Wd / 640;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'lighter';
+    for (var i = 1; i <= 34; i++) {
+      var a = frac(i * 12.9898), b = frac(i * 78.233), d = frac(i * 39.425), e = frac(i * 93.989);
+      var x = mod(a * sw + Math.sin(t * (.25 + d * .45) + i) * 30 * k - (cam.x || 0) * EV.RS, sw) - (sw - Wd) / 2;
+      var y = mod(b * sh + Math.cos(t * (.2 + e * .4) + i * 2.3) * 22 * k - (cam.y || 0) * EV.RS, sh) - (sh - H) / 2;
+      var glow = Math.max(0, Math.sin(t * (.6 + d * 1.1) + i * 2.1)), size = (7 + e * 8) * k;
+      c.globalAlpha = alpha * (.15 + .85 * glow); c.drawImage(DOT, x - size / 2, y - size / 2, size, size);
+    }
+    c.restore();
+  }
   var _lr = EV.light.render; EV.light.render = function (dark, t) {
     _lr.apply(this, arguments); var A = EV.map.area; if (EV.game.mode !== 'play' || !A || A.indoor) return; var k = EV.weather ? EV.weather.kind() : 'clear', r = region(), L = EV.FXT[k] || REGFX[r];
     if (k === 'storm' || k === 'rain') { var c = EV.gfx.cx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = 'rgba(10,20,40,.1)'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
     if (L && has(L[0] + '0')) { var ph = EV.input.mode === 'touch' || innerWidth < 1000, k1 = ph ? 1.5 : 1; tile(L[0], L[1], Math.min(1, L[2] * (ph ? 1.1 : 1)), L[3], L[4], L[5], 0, k1); if (!ph || EV.loop.fps > 57) tile(L[0], L[1] * .8, L[2] * (ph ? .65 : .5), L[3], L[4] * .5, L[5] * .5, 64, .75 * k1); }
     if (k === 'sandstorm' || r === 'Sunscorch Dunes' || r === 'Glass Desert') { var g = .5 + .5 * Math.sin(EV.game.t * .9); if (!EV.FXT[k] && has('fx_sand0')) tile('fx_sand', 12, .25 * g * g, null, 50, 0, 0, 1); }
-    if (FLY[r] && EV.time.night() > .35 && has('fx_fly0')) tile('fx_fly', 6, .9 * Math.min(1, (EV.time.night() - .35) * 3), 'lighter', 2, -1, 0, 1);
+    if (FLY[r] && EV.time.night() > .35) fireflies(.9 * Math.min(1, (EV.time.night() - .35) * 3));
   };
 })();
 // ---------- region clutter (artgen er_664-675 cl_<region>_*): seeded scatter on every Light overworld screen ----------
@@ -16084,6 +16366,473 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
     if (id !== 'heart') return give.apply(this, arguments);
     var prev = alias; alias = { coin: 'heart' }; // quiet pickups play 'coin' in src/09_systems.js
     try { return give.apply(this, arguments); } finally { alias = prev; }
+  };
+})();
+
+// ===== 93: every item has a source =====
+// Items that had no way into the player's bag, and where they come from now:
+//   spyglass      bought from Dunmore's cart (L_5_5)            shovel        chest in the road-menders' cellar (cv_rr_cellar)
+//   lamp_pole     Old Nettie, once Corwin is hurt               rope_arrows   Arena silver cup
+//   seed_satchel  Old Fennick at 30 Ember Seeds                 glider_cloak  Elsie (Skyreach), after the Windspire
+//   stormsong     Lark, when the Mirror Palace frees him        slingshot seeds  Tam, after dungeons 2, 3 and 4
+// Plus: Corwin's Journal (13 pages), Sunstone Plate, Lamplighter's Regalia, Veilward, Dunmore Maps 1-12, and the
+// objects that never appeared because rooms built in one go skipped the "first visit" hook.
+(function () {
+  var W = EV.world, G = EV.gfx, M = EV.map, U = EV.util;
+  function S() { return EV.state; } function F() { return EV.state.flags; }
+  function has(id) { return (S().inv[id] || 0) > 0; }
+  function done(q) { var x = S().quests[q]; return !!(x && x.done); }
+  function toast(t) { EV.game.toast(t); }
+  function line(name, text, portrait) { var l = { name: name, text: text }; if (portrait) l.portrait = portrait; return l; }
+  function shash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---------- Old Fennick lives in Thornwood again ----------
+  // The hand-built Thornwood had no npcs list, so he never appeared: no vine whip (the road on from Act I), no Ember
+  // Seed rewards. He stands by his cottage, and the scene where he braids the whip now actually hands it over.
+  var TW = EV.AREAS.all.thornwood; TW.npcs = (TW.npcs || []).concat((TW.npcs || []).indexOf('fennick') < 0 ? ['fennick'] : []);
+  EV.NPCS.all.fennick.talk.forEach(function (t) { if (t.once === 'fen_b10') t.steps = t.steps.concat([{ if: function (S) { return !S.inv.vine_whip; }, then: [{ give: ['vine_whip', 1] }, { flag: 'got_whip' }] }]); });
+
+  // ---------- gifts from people (checked before their ordinary talk, so nothing can bury them) ----------
+  var GIFTS = [
+    { item: 'lamp_pole', who: 'Old Nettie', once: 'wg_lamp', ready: function () { return !!F().homeHurt; }, say: ['Corwin\'s lamp pole. He leaned it by my door the night they carried him in, as if he\'d be back for it by supper.', 'He won\'t be lighting much for a while, love. Somebody has to. Mind the top, it catches on everything.'] },
+    { item: 'seed_satchel', who: ['Old Fennick', 'Fennick'], once: 'wg_satchel', ready: function () { return (S().eseeds || 0) >= 30; }, say: ['Thirty Ember Seeds. You\'ve been looking under things. Good lad.', 'Take my planting satchel. A sprout under a rock face, a splash of water, and it climbs faster than you can.'] },
+    { item: 'glider_cloak', who: 'Elsie', once: 'wg_glider', ready: function () { return !!F().spire_boss; }, say: ['The wind\'s blowing the right way again, so this is finally some use to someone.', 'Kite silk, double stitched. Jump first, think after. No. Think first. Then jump.'] },
+    { item: 'seed_ember', who: 'Tam', once: 'wg_seed_ember', ready: function () { return has('slingshot') && !!F().abbey_boss; }, say: ['Ember seeds! Found them in the ash under the bakery oven. They go WHOOMPH. Don\'t tell Hob.'] },
+    { item: 'seed_frost', who: 'Tam', once: 'wg_seed_frost', ready: function () { return has('slingshot') && !!F().obs_boss; }, say: ['Frost seeds. A peddler said they were peas. They froze his hat on, so I kept them for you.'] },
+    { item: 'seed_burst', who: 'Tam', once: 'wg_seed_burst', ready: function () { return has('slingshot') && !!F().light_boss; }, say: ['Burst seeds. Two hits in one. I tested them on the well. The well is mostly fine.'] }
+  ];
+  EV.GIFTS = GIFTS;
+  function giftFor(d) {
+    if (!d || !d.name || !S()) return null;
+    for (var i = 0; i < GIFTS.length; i++) {
+      var g = GIFTS[i], who = [].concat(g.who);
+      if (who.indexOf(d.name) < 0 || has(g.item) || !g.ready()) continue;
+      return g;
+    }
+    return null;
+  }
+  var _pick = EV.npcs.pickTalk; EV.npcs.pickTalk = function (d) {
+    var g = giftFor(d); if (!g) return _pick.apply(EV.npcs, arguments);
+    var nm = [].concat(g.who)[0];
+    return { once: g.once + '_' + g.item, steps: [{ say: g.say.map(function (t) { return line(nm, t); }) }, { give: [g.item, 1] }] };
+  };
+
+  // ---------- Dunmore's cart: the spyglass, and the rest of his maps ----------
+  var SPY = 60, MAP = 25;
+  function maps() { var s = EV.sets.S(); s.dunmore = s.dunmore || {}; return s.dunmore; }
+  function mapsBeforeLast() { return Object.keys(maps()).filter(function (k) { return k !== 'm12'; }).length; }
+  function mapMark() { // a map points at a dig spot nobody has dug yet
+    var list = [], k; for (k in EV.elev.SK) (EV.elev.SK[k].secrets || []).forEach(function (sc, i) { if (/dig/i.test(sc) && !F()['dig_' + k + '_' + i]) list.push({ pid: k, key: 'dig_' + k + '_' + i }); });
+    S().stamps = S().stamps || {}; list = list.filter(function (d) { return !S().stamps['map_' + d.key]; }); if (!list.length) return;
+    var d = list[shash('map' + mapsBeforeLast()) % list.length]; S().stamps['map_' + d.key] = { pid: d.pid, kind: 'teaser', item: 'Dunmore\'s map' };
+  }
+  function cart() {
+    var ch = [];
+    function sell(price, fn) { return [{ call: function () { if (S().coins < price) return toast('That is ' + price + ' Lumens.'); S().coins -= price; fn(); } }]; }
+    if (!has('spyglass')) ch.push({ text: 'Spyglass  ' + SPY + ' L', then: sell(SPY, function () { EV.script.run([{ say: [line('Dunmore', 'Genuine Solmere brass. One lens is genuine; the other is enthusiastic.')] }, { give: ['spyglass', 1] }]); }) });
+    if (done('q38') && mapsBeforeLast() < 11) ch.push({ text: 'Treasure map  ' + MAP + ' L', then: sell(MAP, function () { mapMark(); EV.sets.add('dunmore', 'shop' + mapsBeforeLast(), 'another map'); toast('Marked on your world map. Bring a shovel.'); }) });
+    var hint = has('shovel') ? 'Have a look. Everything is genuine until proven otherwise.' : 'Shovel? Sold out. The road-menders left theirs in a cellar just up the road, mind. Finders keepers.';
+    EV.script.run([{ say: [line('Dunmore', hint)] }, { choice: ch.concat([{ text: 'Just looking.' }]) }]);
+  }
+  EV.NPCS.register('wg_cart', { name: 'Dunmore\'s cart', spr: 's29_004', scale: .45, area: 'L_5_5', at: [13, 7], face: 'd', talk: [{ steps: [{ call: cart }] }] });
+  var _cg = EV.AREAS.get; EV.AREAS.get = function (id) {
+    var A = _cg.apply(this, arguments); if (A && id === 'L_5_5' && A.npcs.indexOf('wg_cart') < 0) { var p = A.elev ? EV.explore.placer(A)([13, 7]) : null; if (p) EV.NPCS.all.wg_cart.at = [p[0] - .5, p[1] - .5]; A.npcs.push('wg_cart'); }
+    return A;
+  };
+
+  // ---------- arena silver cup: rope arrows ----------
+  var rope = null;
+  function cell(x, y) { return { x: x, y: y, k: M.E.K[y] && M.E.K[y][x] }; }
+  EV.ITEMS.all.rope_arrows.desc = 'Stand at a ledge, face the drop and shoot: slide down the line to the ground below. Uses one arrow.';
+  EV.ITEMS.all.rope_arrows.use = function (p) {
+    var E = M.E; if (!E || rope) return toast('No ledge here to rope down from.');
+    if ((S().inv.arrow || 0) < 1) return toast('No arrows.');
+    var v = U.dvec[p.dir], px = Math.floor(p.x / 16), py = Math.floor(p.y / 16), lv = E.lvl[py][px], edge = false;
+    var there = EV.elev.flood(E, Math.floor(M.area.start[0]), Math.floor(M.area.start[1]), S()), back = EV.elev.flood(E, Math.floor(M.area.start[0]), Math.floor(M.area.start[1]), S(), true);
+    for (var d = 1; d <= 8; d++) {
+      var c = cell(px + v[0] * d, py + v[1] * d); if (!c.k) break;
+      var l = E.lvl[c.y][c.x];
+      if (c.k === 'x' || c.k === 'F' || l < lv) edge = true; else if (l > lv) break; // never shoot uphill
+      if (!edge || d < 2 || c.k !== 'f' || E.gsolid(c.x, c.y)) continue;
+      var i = c.y * E.w + c.x; if (!there[i] || !back[i]) continue; // only where Kael can walk home from
+      S().inv.arrow--; var tx = c.x * 16 + 8, ty = c.y * 16 + 8, dur = .2 + d * .07;
+      rope = { t: 0, d: dur, x0: p.x, y0: p.y, x1: tx, y1: ty, lv: l, area: S().area }; p.glide = dur + .1; p.iframes = Math.max(p.iframes || 0, dur + .3); EV.audio.sfx('arrow'); return;
+    }
+    toast('No ledge here to rope down from.');
+  };
+  var _wu = W.update; W.update = function (dt) {
+    _wu(dt); var p = W.player; if (!rope || !p) return; if (rope.area !== S().area) { rope = null; return; }
+    rope.t += dt; var k = Math.min(1, rope.t / rope.d); p.x = rope.x0 + (rope.x1 - rope.x0) * k; p.y = rope.y0 + (rope.y1 - rope.y0) * k; p.z = 7;
+    if (k >= 1) { p.z = 0; p.glide = 0; p.glideOn = false; p.lv = rope.lv; rope = null; EV.elev.settle(p); EV.fx.emit(p.x, p.y, { n: 8, col: 'rgba(210,190,150,.8)', sp0: 10, sp1: 30, l1: .35 }); }
+  };
+
+  // ---------- seed satchel: a vine up a one-level face (needs water) ----------
+  EV.ITEMS.all.seed_satchel.desc = 'Plant a sprout at the foot of a low rock face and water it: a vine wall grows. Needs the Oasis Flask.';
+  EV.ITEMS.all.seed_satchel.use = function (p) {
+    var E = M.E; if (!E) return toast('Not here.'); var v = U.dvec[p.dir], px = Math.floor(p.x / 16), py = Math.floor(p.y / 16), lv = E.lvl[py][px];
+    var x = px + v[0], y = py + v[1], face = []; if (E.K[y] && E.K[y][x] === 'f' && E.lvl[y][x] === lv && E.K[y + v[1]] && E.K[y + v[1]][x + v[0]] === 'F') { x += v[0]; y += v[1]; }
+    while (E.K[y] && E.K[y][x] === 'F' && face.length < 4) { face.push([x, y]); x += v[0]; y += v[1]; }
+    if (!face.length || !E.K[y] || E.K[y][x] === 'F' || E.K[y][x] === 'x' || E.gsolid(x, y) || E.lvl[y][x] !== lv + 1) return toast('The sprout needs the foot of a low rock face.');
+    if (!has('oasis_flask')) return toast('A sprout. It needs water (the Oasis Flask).');
+    face.forEach(function (c) { E.K[c[1]][c[0]] = 'H'; E.span[c[0] + ',' + c[1]] = [lv, lv + 1]; if (E.gsolid(c[0], c[1])) { var row = M.area.ground[c[1]].split(''); row[c[0]] = '.'; M.area.ground[c[1]] = row.join(''); } });
+    M.ov = null; EV.audio.sfx('open'); toast('The sprout shoots up into a climbable vine!');
+  };
+
+  // ---------- the Stormsong: real rain, and it lasts long enough to matter ----------
+  EV.ITEMS.all.stormsong.use = function () { var A = M.area, s = A.pid && EV.elev.SK[A.pid]; if (s) EV.weather.set(s.region, 'rain'); S().stormNow = 90; toast('You play the Stormsong. The sky answers.'); };
+
+  // ---------- the lamp pole's upgrade (Lamplighters' Lodge): longer reach ----------
+  var pole = EV.ITEMS.all.lamp_pole.use; EV.ITEMS.all.lamp_pole.use = function (p) {
+    pole.apply(this, arguments); if (!F().wg_pole_plus) return; var v = U.dvec[p.dir], hx = p.x + v[0] * 68, hy = p.y + v[1] * 68;
+    W.each(function (o) { if (!o.dead && Math.abs(o.x - hx) < 20 && Math.abs(o.y - hy) < 20) { if (o.kind === 'torch' && !o.lit && o.onHit) o.onHit(0, p, { type: 'fire' }); else if (o.hit) o.hit(); } });
+  };
+
+  // ---------- Corwin's Journal: thirteen pages, where he left them ----------
+  var PAGES = (EV.WRITING.texts.corwin_journal || {}).pages || {};
+  function readPage(k) { var t = String(PAGES[k] || '').replace(/^\([^)]*\)\s*/, ''); if (!t) return; S().journal.push('Corwin\'s Journal, page ' + k.slice(1) + ': ' + t); EV.ui.say([{ text: 'Corwin\'s hand. "' + t + '"' }]); }
+  function page(k) { if (EV.sets.has('journal', k)) return false; EV.sets.add('journal', k, 'page ' + k.slice(1)); readPage(k); return true; }
+  var _xc = W.kinds.xcol; W.kinds.xcol = function (e, s) { _xc(e, s); if (s.set !== 'journal') return; var up = e.update; e.update = function () { var was = e.dead; up.apply(e, arguments); if (!was && e.dead) readPage(s.key); }; };
+
+  // ---------- objects that belong in a screen or room ----------
+  var HIVE = 'hive_' + EV.WORLD.dungeons.hive.rooms.length;
+  function pg(n, cond, want) { return { k: 'xcol', set: 'journal', key: 'p' + n, label: 'page ' + n, cond: cond || null, want: want }; }
+  function chest(item, flag, x, y, cond) { return { k: 'chest', item: item, flag: flag, x: x, y: y, cond: cond || null, big: true, fixed: 1 }; }
+  var PUT = {
+    hearthmoor: [pg(1, 'abbey_boss', [15, 12]), pg(2, 'act1end', [30, 7]), { k: 'lookout', pid: 'L_5_8', want: [38, 6] }, { k: 'cavemouth', cave: 'cv_hm_cellar', cond: 'act1end', want: [20, 22] }],
+    eastroad: [{ k: 'lookout', pid: 'L_6_8', want: [20, 4] }, { k: 'cavemouth', cave: 'cv_er_brook', want: [12, 16] }],
+    thornwood: [{ k: 'cavemouth', cave: 'cv_tw_badger', want: [30, 20] }],
+    H_1_0: [pg(3)], L_1_0: [pg(4)], L_9_3: [pg(6)], H_5_8: [pg(7)], L_8_1: [pg(9)], D_3_9: [pg(10)], H_5_4: [pg(11)],
+    cv_rr_cellar: [chest('shovel', 'wg_shovel', 8.5, 3)],
+    md_md02_r3: [chest('bottle', 'wg_md02', 7.5, 3)],
+    md_md06_r3: [chest('wg_sun', 'wg_md06', 5.5, 3)],
+    md_md10_r3: [chest('bottle', 'wg_md10', 7.5, 3)],
+    md_md12_r3: [chest('kingshard', 'chest_kingshard', 18.5, 3, 'act1end')],
+    md_md16_r3: [chest('wg_regalia', 'wg_md16', 7.5, 3)],
+    fort_3: [chest('map_fort', 'wg_fortmap', 25, 3)],
+    fort_14: [{ k: 'xcol', set: 'ivo_letter', key: 'ivo_letter7', label: 'Ivo\'s Letter', cond: 'fort_boss', x: 8, y: 9, fixed: 1 }]
+  };
+  PUT[HIVE] = (PUT[HIVE] || []).concat([{ k: 'xcol', set: 'journal', key: 'p8', label: 'page 8', cond: 'hive_boss', x: 7, y: 5, fixed: 1 }]);
+  EV.WG_PUT = PUT;
+  EV.ITEMS.register('wg_sun', { tab: 'items', name: 'Sunstone Plate', icon: 'i_scroll', pickup: function () { EV.armour.grant('sun'); } });
+  EV.ITEMS.register('wg_regalia', { tab: 'items', name: 'Lamplighter\'s Regalia (and a longer reach for the Lamp Pole)', icon: 'i_lantern', pickup: function () { F().wg_pole_plus = 1; EV.armour.grant('lamp'); } });
+
+  function freeSpot(A, want) { // hand-built screens have no height layer: nearest open ground to `want` that Kael can walk to
+    var taken = (A.objects || []).filter(function (o) { return o.x != null && o.k !== 'flora'; });
+    function crowded(x, y) { return taken.some(function (o) { return Math.abs(o.x - x - .5) < 4 && Math.abs(o.y - y - .5) < 3; }); } /* never on top of a foe, a door or another find */
+    function open(x, y) { var row = A.ground[y]; if (!row || row[x] == null) return false; var t = EV.TILES.all[A.legend[row[x]] || A.legend.default || 'grass']; return !!t && !t.solid; }
+    var sx = Math.floor(A.start[0]), sy = Math.floor(A.start[1]), seen = {}, q = [[sx, sy]], best = null, bd = 1e9; seen[sx + ',' + sy] = 1;
+    while (q.length) { var c = q.pop(), x = c[0], y = c[1];
+      var d = (x - want[0]) * (x - want[0]) + (y - want[1]) * (y - want[1]);
+      if (d < bd && !crowded(x, y) && open(x + 1, y) && open(x - 1, y) && open(x, y + 1) && open(x, y + 2) && open(x, y - 1)) { bd = d; best = [x + .5, y + .5]; }
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { var nx = x + v[0], ny = y + v[1]; if (!seen[nx + ',' + ny] && open(nx, ny)) { seen[nx + ',' + ny] = 1; q.push([nx, ny]); } });
+    }
+    return best;
+  }
+  var _get = EV.AREAS.get; EV.AREAS.get = function (id) {
+    var A = _get.apply(this, arguments); if (!A || A._wg) return A; var L = PUT[id] || (A.pid && PUT[A.pid]); if (!L) return A; A._wg = 1; A.objects = A.objects || [];
+    L.forEach(function (o) {
+      var n = Object.assign({}, o); delete n.want; delete n.fixed;
+      if (!o.fixed) { var at = A.elev ? EV.explore.placer(A)() : freeSpot(A, o.want || [10, 10]); if (!at) return; n.x = at[0]; n.y = at[1]; }
+      A.objects.push(n);
+    });
+    return A;
+  };
+
+  // ---------- one page, one count: the hidden-cave copies of a letter or verse are the same letter or verse ----------
+  var ALIAS = { 'ivo_letter:md_md09': 'ivo_letter3', 'ivo_letter:md_md11': 'ivo_letter5', 'vane_ledger:md_md12': 'vane_ledger0', 'nyxa_verse:md_md14': 'nyxa_verse2' };
+  var _sadd = EV.sets.add; EV.sets.add = function (set, key, label) { return _sadd.call(EV.sets, set, ALIAS[set + ':' + key] || key, label); };
+  function dedupe() { var all = EV.sets.S(); for (var a in ALIAS) { var p = a.split(':'), o = all[p[0]]; if (o && o[p[1]]) { o[ALIAS[a]] = o[ALIAS[a]] || o[p[1]]; delete o[p[1]]; } } }
+
+  // ---------- dig spots: each one holds its own find (they were all seeded by the length of their name) ----------
+  var _dig = W.kinds.digspot; W.kinds.digspot = function (e, s) {
+    _dig(e, s); e.dig = function () { if (F()[s.flag]) return; F()[s.flag] = 1; if (S().stamps) delete S().stamps['map_' + s.flag]; EV.items.give(EV.explore.reward(shash(s.flag) % 9973)[0], 1); EV.fx.emit(e.x, e.y, { n: 12, col: '#a87', sp0: 10, sp1: 40, g: 140 }); };
+  };
+
+  // ---------- things earned by deeds (also pays out on saves that did the deed before this existed) ----------
+  function sync() {
+    var s = S(), room = s.area || '';
+    s.armour = s.armour || { hearthmoor: 1 }; var sets = EV.sets.S(); sets.armour = sets.armour || {}; if (!sets.armour.hearthmoor) { s.armour.hearthmoor = 1; sets.armour.hearthmoor = 'Hearthmoor Tunic'; } /* the tunic he starts in counts toward the fourteen */
+    if (s.stormNow > 0) s.stormNow = Math.max(0, s.stormNow - .5);
+    if (EV.ui.busy() || EV.game.cutscene) return;
+    dedupe();
+    if (F().homeHurt && !has('vine_whip') && !F().wg_whip_hint && /^(hearthmoor|eastroad|thornwood)$/.test(room)) { F().wg_whip_hint = 1; EV.ui.say([line('Wisp', 'Kael. That bit of vine Gnarlroot dropped is wriggling in your pack. Old Fennick, over in Thornwood, would know what to do with it.', 'p_wisp')]); return; }
+    if (F().cup_silver && !has('rope_arrows')) { EV.script.run([{ say: [line('Arena Master', 'Silver! Then you get what the sky knights get: a barbed head and sixty feet of line.'), line('Arena Master', 'Find a ledge, shoot low, hold tight, and don\'t look down.')] }, { give: ['rope_arrows', 1] }]); return; }
+    if (F().freed_mirror && !has('stormsong')) { EV.script.run([{ say: [line('Lark', 'He kept me behind glass and asked for sunshine. Every single night.'), line('Lark', 'Every song is a weather. This one is yours. Rain first, questions after.')] }, { give: ['stormsong', 1] }]); return; }
+    if ((s.five || []).length >= 5 && !s.armour.veil) { EV.ui.say([line('Rhea', 'The five stitched this between them, a thread from each. They say wear it where the dark is thickest.')]); EV.armour.grant('veil'); return; }
+    if (F().spire_boss && !has('glider_cloak') && !F().wg_glider_hint && !/^spire/.test(room)) { F().wg_glider_hint = 1; EV.ui.say([line('Wisp', 'Elsie, down in Skyreach town, was waving a great big sail of kite silk at the spire. I think it\'s for you.', 'p_wisp_happy')]); return; }
+    if ((s.eseeds || 0) >= 30 && !has('seed_satchel') && !F().wg_satchel_hint) { F().wg_satchel_hint = 1; toast('Thirty Ember Seeds. Old Fennick would want to see these.'); }
+    if (done('q38') && !F().wg_maps6) { F().wg_maps6 = 1; var m = maps(); for (var i = 1; i <= 6; i++) m['m' + i] = 'map ' + i; toast('Dunmore Maps: 6 kept. He has more on the cart.'); }
+    if ((done('q61') || done('q72')) && !maps().m12) { EV.sets.add('dunmore', 'm12', 'the last map'); }
+    if (done('q03') && page('p0')) return;
+    if (done('q38') && page('p5')) return;
+    if (F().crypt_boss && !/^crypt/.test(room)) page('p12');
+  }
+  var t = 0, _up = EV.game.update; EV.game.update = function (dt) {
+    _up.apply(this, arguments); if (!S() || !S().flags || EV.game.mode !== 'play') return; t += dt || 1 / 60; if (t < .5) return; t = 0; sync();
+  };
+  EV.wgSync = sync;
+})();
+
+// ===== Balance pass: the danger curve =====
+// Kael goes from 3 hearts to 28, but most foes stayed at a quarter heart of damage from region 4 to the finale
+// (about 80 hits to fall late in the game). Foe damage now grows with the region, so late foes still take about
+// 20 hits, the same as in the early dungeons. Foe health is left alone: the sword does not grow, so a fight stays short.
+(function () {
+  var W = EV.world;
+  var ADD = [0, 1, 2, 3];      // extra quarter hearts for ordinary foes, by band
+  var MBADD = [0, 1, 1, 2];    // mini-bosses already hit for 3
+  function band(n) { return n >= 12 ? 3 : n >= 8 ? 2 : n >= 4 ? 1 : 0; }
+  function bandOf(A) {
+    if (!A) return 0;
+    var D = A.dungeon && EV.WORLD.dungeons[A.dungeon];
+    if (D) return band(D.area);
+    var cave = EV.CAVES && EV.CAVES[String(A.id || '').replace(/_r\d+$/, '')];
+    var pid = A.pid || (cave && cave.pid), s = pid && EV.WORLD.screens[pid];
+    if (!s) return 0;
+    var b = band(s.area || 0);
+    return pid.charAt(0) === 'H' ? Math.max(1, b) : b; // the Hollow is never as gentle as home
+  }
+  EV.BALANCE = { bandOf: bandOf, add: ADD };
+
+  // the tutorial skeleton hit harder (3) than anything until the last dungeons
+  if (EV.ENEMIES.all.skeleton) EV.ENEMIES.all.skeleton.dmg = 2;
+
+  var _en = W.kinds.enemy;
+  W.kinds.enemy = function (e, s) {
+    _en(e, s);
+    var id = s.id || '', d = e.def;
+    if (!d || /^boss_/.test(id)) return;
+    var b = bandOf(EV.map.area), mb = /^mb_/.test(id), up = {};
+    if (mb) { var D = EV.WORLD.dungeons[id.slice(3)]; if (D) { up.hp = 14 + D.area; e.hp = e.maxhp = up.hp; } } // was 14 everywhere: weaker than a champion
+    var add = (mb ? MBADD : ADD)[b];
+    if (add && d.dmg) { up.dmg = d.dmg + add; e.dmg = (e.dmg || d.dmg) + add; }
+    if (up.hp || up.dmg) e.def = Object.assign({}, d, up); // a copy: elites and Five Stolen champions build on it
+  };
+
+  // "Winded" is the hard way: it was hitting as hard as the right-way stagger (both floored at x2.5).
+  // Hold it to the share of the boss's health that the fairness rule intends (3.2% a hit).
+  var _sb = W.kinds.sboss;
+  W.kinds.sboss = function (e, s) {
+    _sb(e, s);
+    var oh = e.onHit;
+    e.onHit = function (a, src, o) {
+      var r = oh.apply(this, arguments);
+      if (r !== false && o && a && e.windedT > 0 && o.mult) o.mult = Math.min(o.mult, e.maxhp * EV.BOSSFAIR.winded / a);
+      return r;
+    };
+  };
+
+  // the Lamplight Blade only strengthened the sword at the next tower lit; a player with every tower lit stayed at 1
+  var _gu = EV.game.update, t = 0;
+  EV.game.update = function (dt) {
+    _gu.apply(EV.game, arguments);
+    if ((t += dt) < .5) return; t = 0;
+    var S = EV.state; if (!S || !S.inv || !S.inv.lamplight_blade || EV.game.mode !== 'play') return;
+    var v = 2 + Math.floor(EV.soul.notches() / 6); if ((S.swordDmg || 1) < v) S.swordDmg = v;
+  };
+})();
+
+// ===== Pickups stranded in the south treeline =====
+// Seven collectibles and markers (a star chart, two recipes, two ledger pages, two places of interest) were placed on a
+// screen's last row, inside the trees, where Kael cannot touch them. Bring each to the nearest open ground he can reach.
+(function () {
+  var KIND = /^(xcol|poi|collectible|chest|pickup|lookout|sign|job|qmark|digspot|fishspot)$/;
+  var get = EV.AREAS.get;
+  EV.AREAS.get = function (id) {
+    var A = get.apply(this, arguments);
+    if (!A || A._edgeFix || !A.ground || !A.objects) return A;
+    A._edgeFix = 1;
+    var h = A.ground.length, w = A.ground[0].length;
+    var lost = A.objects.filter(function (o) { return KIND.test(o.k) && o.y > h - 2; });
+    if (!lost.length) return A;
+    function open(x, y) {
+      if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return false;
+      var ch = A.ground[y][x], t = EV.TILES.all[A.legend[ch] || A.legend.default || 'grass'];
+      if (!t || t.solid) return false;
+      if (A.elev && A.elev.K[y][x] !== 'f') return false;
+      return !A.objects.some(function (o) { return lost.indexOf(o) < 0 && o.k !== 'flora' && Math.abs(o.x - x - .5) < 1.5 && Math.abs(o.y - y - .5) < 1.5; });
+    }
+    var sx = Math.floor(A.start[0]), sy = Math.floor(A.start[1]), E = A.elev;
+    var F = E && EV.elev.flood ? EV.elev.flood(E, sx, sy, EV.state || {}) : null, used = {};
+    lost.forEach(function (o) {
+      var tx = Math.floor(o.x), ty = Math.floor(o.y);
+      for (var r = 1; r < 12; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        var x = tx + dx, y = ty + dy, k = x + ',' + y;
+        if (!used[k] && open(x, y) && open(x, y - 1) && (!F || F[y * E.w + x])) { used[k] = 1; o.x = x + .5; o.y = y + .2; return; }
+      }
+    });
+    return A;
+  };
+})();
+
+// ===== HD towns: nothing the player needs may be lost under the new buildings =====
+// The HD spawn (src/17_hd_play.js, "clear legacy decoration under new art") removes every object under a building, not
+// only decoration. Some town screens never restore job boards, quest marks, the smith, lookouts, journal pages and more;
+// others restore them after they have already left the world. This puts them back, on open reachable ground.
+(function () {
+  var P = EV.HDP, W = EV.world; if (!P || !EV.HD || !EV.HD.on) return;
+  var STORY = /^(xcol|lookout|smithy|bounty|poi|fishspot|qmark|forage|digspot|collectible|chest|sign|job|waystone|bboard|cavemouth|scave|cardtable|moment|encounter|campfire|tower|fairy|photospot|bugspot)$/;
+  var watch = null;
+  function buildings(A) { return (P.PLACE[A.id] || []).filter(function (p) { return p.k === 'building'; }); }
+  var sp = P.spawn;
+  P.spawn = function (A, list) {
+    if (A && !list && buildings(A).length) watch = { A: A, t: 0, next: .25, items: W.ents.concat(W.add).filter(function (e) { return !e.dead && STORY.test(e.kind); }).map(function (e) { return { e: e, x: e.x, y: e.y }; }) };
+    return sp.apply(this, arguments);
+  };
+  function listed(e) { return W.ents.indexOf(e) >= 0 || W.add.indexOf(e) >= 0; }
+  function restore(A, items) {
+    var M = EV.map, rects = buildings(A).map(function (p) { var d = P.doorOf(p, A.id); return d && { r: d.rect, door: [d.x, d.y] }; }).filter(Boolean);
+    var live = W.ents.concat(W.add).filter(function (o) { return !o.dead; });
+    function hidden(x, y) { return rects.some(function (q) { var r = q.r; return (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3] - 1) || (x === q.door[0] && (y === q.door[1] || y === q.door[1] + 1)); }); }
+    function blocked(x, y, self) { return x < 1 || y < 1 || x >= M.w - 1 || y >= M.h - 1 || M.solidAt(x * 16 + 8, y * 16 + 8) ||
+      live.some(function (o) { return o !== self && o.solid && o.kind !== 'npc' && o.kind !== 'player' && o.kind !== 'tperson' && Math.abs(o.x - x * 16 - 8) < (o.hw || 4) + 4 && Math.abs(o.y - y * 16 - 8) < (o.hh || 4) + 2; }); }
+    // tiles the player can walk to from the area's start (and, on screens with height, climb to)
+    var sx = Math.floor(A.start[0]), sy = Math.floor(A.start[1]), seen = {}, q = [];
+    for (var r = 0; r < 8 && !q.length; r++) for (var dy = -r; dy <= r && !q.length; dy++) for (var dx = -r; dx <= r && !q.length; dx++) if (!blocked(sx + dx, sy + dy)) q.push([sx + dx, sy + dy]);
+    if (q.length) seen[q[0][0] + ',' + q[0][1]] = 1;
+    while (q.length) { var c = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var X = c[0] + d[0], Y = c[1] + d[1], k = X + ',' + Y; if (!seen[k] && !blocked(X, Y)) { seen[k] = 1; q.push([X, Y]); } }); }
+    var E = A.elev, F = E && EV.elev && EV.elev.flood ? EV.elev.flood(E, sx, sy, EV.state) : null, used = {};
+    live.forEach(function (o) { if (STORY.test(o.kind)) used[Math.floor(o.x / 16) + ',' + Math.floor(o.y / 16)] = 1; });
+    function good(x, y, self) { return seen[x + ',' + y] && !used[x + ',' + y] && !hidden(x, y) && !blocked(x, y, self) && (!F || F[y * E.w + x]); }
+    var p = W.player;
+    items.forEach(function (it) {
+      var e = it.e; if (it.done || (!e.dead && listed(e))) return;
+      if (p && Math.hypot(p.x - it.x, p.y - it.y) < 20) { it.done = 1; return; } // Kael is standing on it: it was picked up, not removed
+      var tx = Math.floor(e.x / 16), ty = Math.floor(e.y / 16), spot = null;
+      for (var r = 0; r < 20 && !spot; r++) for (var dy = -r; dy <= r && !spot; dy++) for (var dx = -r; dx <= r && !spot; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && good(tx + dx, ty + dy, e)) spot = [tx + dx, ty + dy];
+      if (!spot) return;
+      if (spot[0] !== tx || spot[1] !== ty) { e.x = spot[0] * 16 + 8; e.y = spot[1] * 16 + 12; e.lv = null; }
+      used[spot[0] + ',' + spot[1]] = 1; e.dead = false; if (!listed(e)) { W.add.push(e); live.push(e); }
+    });
+  }
+  var _gu = EV.game.update;
+  EV.game.update = function (dt) {
+    _gu.apply(EV.game, arguments);
+    var w = watch; if (!w || EV.game.mode !== 'play') return;
+    if (EV.map.area !== w.A) { watch = null; return; }
+    if ((w.t += dt) < w.next) return; w.next += .5; // the art decodes and the town modules finish within a few seconds
+    var up = W.ents.filter(function (o) { return o.kind === 'hdbuild' && !o.dead; }).length;
+    if (up >= buildings(w.A).length || w.t > 3.5) restore(w.A, w.items);
+    if (w.t > 4) watch = null;
+  };
+})();
+
+// ===== Playtest fixes: the first hour, on a phone, in HD =====
+(function () {
+  var W = EV.world, U = EV.ui, G = EV.gfx, I = EV.input, Gm = EV.game;
+  function S() { return EV.state; }
+  function onRound() { var s = S(); return !!(s && s.area === 'hearthmoor' && s.flags.round && !s.flags.prologue); }
+
+  // ---------- the lamp round: the lamp Kael faces wins over whoever is standing beside it ----------
+  function facedLamp(p) {
+    var v = p && EV.util.dvec[p.dir]; if (!v) return null;
+    var best = null, bd = 22, px = p.x + v[0] * 10, py = p.y - 2 + v[1] * 10;
+    W.each(function (o) {
+      if (o.kind !== 'roundlamp' || o.lit() || (o.x - p.x) * v[0] + (o.y - p.y) * v[1] <= 0) return;
+      var d = Math.hypot(o.x - px, o.y - py); if (d < bd) { bd = d; best = o; }
+    });
+    return best;
+  }
+  function yieldToLamps() {
+    W.ents.forEach(function (e) {
+      if (!e.interact || e.kind === 'roundlamp' || e._lampFirst) return;
+      var own = e.interact; e._lampFirst = 1;
+      e.interact = function (p) { var lamp = onRound() && facedLamp(p || W.player); return lamp ? lamp.interact(p) : own.apply(this, arguments); };
+    });
+  }
+  // until the round is done Corwin only walks and talks lamps: the sword and the errand wait for morning
+  // (his "Next lamp" line was being dropped when the townsfolk dialogue rebuilt everyone's talk lists)
+  var _pick = EV.npcs.pickTalk;
+  EV.npcs.pickTalk = function (d) {
+    var s = S();
+    if (d && d.name === 'Corwin' && s && s.flags.round && !s.flags.prologue) return { say: ['Next lamp, Kael. I am right behind you.'] };
+    return _pick.apply(EV.npcs, arguments);
+  };
+
+  // ---------- foes hold still while Kael cannot move (they only held still while a text box was open) ----------
+  var inGame = false, _up = Gm.update;
+  Gm.update = function (dt) { inGame = true; try { _up.apply(Gm, arguments); } finally { inGame = false; } after(); };
+  var _wu = W.update;
+  W.update = function (dt) {
+    var was = W.calm; if (inGame && (Gm.cutscene > 0 || Gm.inputLocked)) W.calm = true;
+    try { return _wu.apply(W, arguments); } finally { W.calm = was; }
+  };
+
+  // ---------- "the tower is lit" plays when the tower is lit; the Thornwood errand moves on when Kael arrives ----------
+  var ARRIVED = 'Search the Thornwood glade. Something there is humming.', ROOTS = EV.QUESTS.all.roots, ROAD = ROOTS && ROOTS.steps[0].text;
+  function after() {
+    var s = S(); if (!s || Gm.mode !== 'play') return;
+    if (onRound()) yieldToLamps();
+    if (ROOTS) {
+      var q = s.quests.roots; if (s.area === 'thornwood' && q && q.step === 0) s.flags.roots_there = 1;
+      ROOTS.steps[0].text = s.flags.roots_there ? ARRIVED : ROAD;
+    }
+    if (s.area === 'thornwood' && s.map.lamp_tower && !s.flags.beat_w_B6 && !Gm.cutscene && !U.busy() && !Gm.fading) {
+      var b = (EV.story.beats || []).filter(function (x) { return x.id === 'w_B6'; })[0];
+      s.flags.beat_w_B6 = 1;
+      if (b) { var st = b.steps.slice(); st.area = 'thornwood'; EV.script.run(st); }
+    }
+  }
+
+  // ---------- a Yes/No box keeps the question on screen ----------
+  var asked = null, _say = U.say;
+  U.say = function (lines, done) {
+    var last = lines && lines.length ? lines[lines.length - 1] : null;
+    return _say.call(U, lines, done && function () { asked = last; try { return done.apply(this, arguments); } finally { asked = null; } });
+  };
+  var _choose = U.choose;
+  U.choose = function (opts, cb, prompt) {
+    var q = prompt || (asked && (typeof asked === 'string' ? asked : asked.text));
+    return _choose.call(U, opts, cb, q && U.keyText ? U.keyText(q) : q);
+  };
+  var _render = U.render;
+  U.render = function () {
+    var r = _render.apply(this, arguments), c = U.choice;
+    if (c && c.prompt && !U.dlg && !U.menu) {
+      var cx = G.cx, x = 40, y = EV.H - 72, w = EV.W - 80, h = 64, size = 8 * (U.tsz ? U.tsz() : 1), line = '', rows = [];
+      cx.setTransform(EV.RS, 0, 0, EV.RS, 0, 0); cx.font = size + 'px "Trebuchet MS",sans-serif';
+      String(c.prompt).split(' ').forEach(function (word) { var t = line ? line + ' ' + word : word; if (line && cx.measureText(t).width > w - 24) { rows.push(line); line = word; } else line = t; });
+      rows.push(line);
+      G.frame(x, y, w, h, 'wood');
+      rows.slice(-4).forEach(function (t, i) { G.text(t, x + 10, y + 9 + i * size * 1.4, { size: 8 }); });
+    }
+    return r;
+  };
+
+  // ---------- on a touch screen the item and Wisp slots name the touch buttons, not Xbox ones ----------
+  var _hud = U.hud;
+  U.hud = function () {
+    if (I.mode !== 'touch') return _hud.apply(this, arguments);
+    var text = G.text;
+    // the HD HUD puts a controller-button picture behind any slot label drawn at y 34 exactly: nudge the label off that mark
+    G.text = function (t, x, y, o) { return text.call(this, t, x, y === 34 ? 34.01 : y, o); };
+    try { return _hud.apply(this, arguments); } finally { G.text = text; }
+  };
+
+  // ---------- HD: Kael shows through any roof or tree he walks behind ----------
+  var ghost = null;
+  function behind(p) {
+    var px = p.x * 2, py = p.y * 2;
+    return W.ents.some(function (e) {
+      if (e.dead || e.y <= p.y) return false;
+      if (e.kind === 'hdbuild' && e.b) { var b = e.b, m = b.model; return px > b.x - 12 && px < b.x + m.w + 12 && py > b.y && py - 44 < b.y + m.front; }
+      if (e.kind === 'hdtree' && e.art) { var a = e.art, an = a.meta.anchor, ex = e.x * 2 - an[0], ey = e.y * 2 - an[1]; return px > ex && px < ex + a.im.width && py > ey && py - 44 < ey + a.im.height; }
+      return false;
+    });
+  }
+  var _wr = W.render;
+  W.render = function () {
+    var r = _wr.apply(this, arguments), p = W.player;
+    if (!(EV.HD && EV.HD.on) || !p || p.dead || !p.draw || !behind(p)) return r;
+    var real = G.cx, cv = real.canvas;
+    if (!ghost) ghost = document.createElement('canvas');
+    if (ghost.width !== cv.width || ghost.height !== cv.height) { ghost.width = cv.width; ghost.height = cv.height; }
+    var g = ghost.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(real.getTransform()); g.imageSmoothingEnabled = false;
+    G.cx = g; try { p.draw(); } finally { G.cx = real; }
+    real.save(); real.setTransform(1, 0, 0, 1, 0, 0); real.globalAlpha = .45; real.drawImage(ghost, 0, 0); real.restore();
+    return r;
   };
 })();
 
