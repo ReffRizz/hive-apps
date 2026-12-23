@@ -59,7 +59,8 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 <script src="art_hdcharmeta.js?v=1cec16d9" onerror="evFail()"></script><script>evLoad(82)</script>
 <script src="art_hd2_1.js?v=a4b72eac" onerror="evFail()"></script><script>evLoad(83)</script>
 <script src="art_hd2_2.js?v=236c21c4" onerror="evFail()"></script><script>evLoad(91)</script>
-<script src="art_hd2_3.js?v=bae162ca" onerror="evFail()"></script><script>evLoad(95)</script>
+<script src="art_hd2_3.js?v=7842f611" onerror="evFail()"></script><script>evLoad(93)</script>
+<script src="art_hd2_4.js?v=2c2cbcd7" onerror="evFail()"></script><script>evLoad(95)</script>
 <script>'use strict';
 // ===== Emberveil engine core: namespace, utils, fixed-timestep loop =====
 var EV = window.EV = {};
@@ -3462,13 +3463,14 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   };
   P.HDROOMS = ROOMS;
   function native(f) { var cx = EV.gfx.cx; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; f(cx, globalThis.EmberveilBridge92.view(EV.cam)); cx.restore(); }
+  P.canvas2 = P.canvas2 || function (w, h) { if (EV.HD2 && EV.HD2.canvas) return EV.HD2.canvas(w, h); var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   function flipDraw(g, im, x, y, f) { if (!f) return g.drawImage(im, x, y); g.save(); g.translate(x + im.width, y); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore(); }
   // ---- room shell: floor, back wall, side / front walls, rugs ----
   var cache = { area: null, cv: null }, MX = 192, MY = 64;
   function bake(R) {
     var M = EV.map, W = M.w * T, H = M.h * T, need = ['tile_' + R.floor + '_floor', 'tile_stone_floor', 'rug', 'wall_plain', 'wall_pillar'].concat(R.wall.map(function (n) { return n.replace('!', ''); }));
     if (R.arch) need.push(R.arch[0]); for (var i = 0; i < need.length; i++) if (!img(need[i])) return null;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    var cv = P.canvas2(W, H); var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     g.fillStyle = g.createPattern(img('tile_' + R.floor + '_floor'), 'repeat'); g.fillRect(0, 64, W, H - 64);
     // soft contact shadow under the back wall
     var sg = g.createLinearGradient(0, 64, 0, 84); sg.addColorStop(0, 'rgba(20,10,6,.45)'); sg.addColorStop(1, 'rgba(20,10,6,0)'); g.fillStyle = sg; g.fillRect(0, 64, W, 20);
@@ -3478,7 +3480,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     // side and front walls seen from above, cut from wall_plain: its timber cap (rows 0-16) and stone base (rows 49-63),
     // horizontal for the front wall, rotated 90 deg for the side walls (cap outside, stone toward the floor)
     var wp = img('wall_plain'), cap = [0, 17], base = [49, 15];
-    function band(w, part) { var c = document.createElement('canvas'); c.width = w; c.height = part[1]; var q = c.getContext('2d'); for (var x0 = 0; x0 < w; x0 += 64) q.drawImage(wp, 0, part[0], 64, part[1], x0, 0, 64, part[1]); return c; }
+    function band(w, part) { var c = P.canvas2(w, part[1]); var q = c.getContext('2d'); for (var x0 = 0; x0 < w; x0 += 64) q.drawImage(wp, 0, part[0], 64, part[1], x0, 0, 64, part[1]); return c; }
     function front(x0, w) { g.drawImage(band(w, cap), x0, H - T); g.drawImage(band(w, base), x0, H - T + cap[1]); }
     function side(x0, outerLeft) { var h = H - 64, cb = band(h, cap), bb = band(h, base); g.save(); g.translate(x0 + (outerLeft ? 0 : T), 64); g.rotate(outerLeft ? Math.PI / 2 : -Math.PI / 2);
       if (outerLeft) { g.drawImage(cb, 0, -cap[1]); g.drawImage(bb, 0, -T); } else { g.drawImage(cb, -h, -cap[1]); g.drawImage(bb, -h, -T); } g.restore(); }
@@ -3489,7 +3491,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var dg = g.createLinearGradient(0, H - T, 0, H); dg.addColorStop(0, 'rgba(255,224,170,.15)'); dg.addColorStop(1, 'rgba(255,224,170,.6)'); g.fillStyle = dg; g.fillRect(6 * T, H - T, T, T);
     [6 * T - 16, 7 * T].forEach(function (x0) { g.drawImage(pl, 0, 0, 16, 32, x0, H - T, 16, 32); }); // jambs stay in the wall row; their lower half is the porch below
     // surround: the room sits on a dimmed stone footing that fills the whole screen; the doorway keeps a lit step outward
-    var st = img('tile_stone_floor'), out = document.createElement('canvas'); out.width = W + 2 * MX; out.height = H + 2 * MY; var o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+    var st = img('tile_stone_floor'), out = P.canvas2(W + 2 * MX, H + 2 * MY); var o = out.getContext('2d'); o.imageSmoothingEnabled = false;
     o.fillStyle = o.createPattern(st, 'repeat'); o.fillRect(0, 0, out.width, out.height); o.fillStyle = 'rgba(14,9,7,.68)'; o.fillRect(0, 0, out.width, out.height);
     o.fillStyle = 'rgba(0,0,0,.35)'; o.fillRect(MX - 6, MY, W + 12, H + 8); o.drawImage(cv, MX, MY);
     var sx = MX + 6 * T, sy = MY + H; o.drawImage(st, 0, 0, T, MY, sx, sy, T, MY); var lg = o.createLinearGradient(0, sy, 0, sy + MY);
@@ -5229,14 +5231,14 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function bakeBig(B) {
     var M = EV.map, T = 32, W = M.w * T, H = M.h * T, need = ['tile_' + B.floor + '_floor', 'rug', 'wall_plain', 'wall_pillar', 'wall_corner_wood', B.wall];
     for (var i = 0; i < need.length; i++) if (!img(need[i])) return null;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    var cv = P.canvas2(W, H); var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     g.fillStyle = g.createPattern(img('tile_' + B.floor + '_floor'), 'repeat'); g.fillRect(0, 64, W, H - 64);
     var sg = g.createLinearGradient(0, 64, 0, 84); sg.addColorStop(0, 'rgba(20,10,6,.45)'); sg.addColorStop(1, 'rgba(20,10,6,0)'); g.fillStyle = sg; g.fillRect(0, 64, W, 20);
     B.rugs.forEach(function (r) { var im = img('rug'); g.drawImage(im, Math.round(r[0] * 2 - im.width / 2), Math.round(r[1] * 2 - im.height / 2)); });
     var w = img(B.wall); for (var x = 32; x < W - 32; x += w.width) g.drawImage(w, x, 0);
     var co = img('wall_corner_wood'); g.drawImage(co, 0, 0); flipDraw(g, co, W - co.width, 0, 1);
     var wp = img('wall_plain'), cap = [0, 17], base = [49, 15];
-    function band(len, part) { var c = document.createElement('canvas'); c.width = len; c.height = part[1]; var q = c.getContext('2d'); for (var x0 = 0; x0 < len; x0 += 64) q.drawImage(wp, 0, part[0], 64, part[1], x0, 0, 64, part[1]); return c; }
+    function band(len, part) { var c = P.canvas2(len, part[1]); var q = c.getContext('2d'); for (var x0 = 0; x0 < len; x0 += 64) q.drawImage(wp, 0, part[0], 64, part[1], x0, 0, 64, part[1]); return c; }
     function front(x0, len) { g.drawImage(band(len, cap), x0, H - T); g.drawImage(band(len, base), x0, H - T + cap[1]); }
     function side(x0, left) { var h = H - 64, cb = band(h, cap), bb = band(h, base); g.save(); g.translate(x0 + (left ? 0 : T), 64); g.rotate(left ? Math.PI / 2 : -Math.PI / 2);
       if (left) { g.drawImage(cb, 0, -cap[1]); g.drawImage(bb, 0, -T); } else { g.drawImage(cb, -h, -cap[1]); g.drawImage(bb, -h, -T); } g.restore(); }
@@ -6572,7 +6574,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function index() {
     function add(store, prefix, pick) { for (var k in store || {}) if (H.has(prefix + k)) TW.set(pick ? pick(store[k]) : store[k], prefix + k); }
     add(window.EV_HDART, 'art:', function (v) { return v.src; }); add(window.EV_HDCHARS, 'chars:'); add(window.EV_HDUI, 'ui:'); add(window.EV_HDPORT, 'port:');
-    add(window.EV_HDSTILL, 'still:'); add(window.EV_HDWORLD, 'world:'); add(window.EV_HDENEMIES, 'enemy:'); add(window.EV_HDBOSS, 'boss:');
+    add(window.EV_HDSTILL, 'still:'); add(window.EV_HDINT, 'int:'); add(window.EV_HDWORLD, 'world:'); add(window.EV_HDENEMIES, 'enemy:'); add(window.EV_HDBOSS, 'boss:');
   }
   // the twin for a draw source: canvases carry .__hd2tw (set by whoever composes them), images are looked up by their src
   function hiOf(im) {
@@ -6587,6 +6589,12 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (n === 9) return draw.call(this, im, a * K, b * K, c * K, d * K, e, f, g, h);
       return draw.apply(this, arguments);
     }
+    if (im.__k) { // a room baked at twice the detail: callers keep using its logical size
+      var m = im.__k;
+      if (n === 3) return draw.call(this, im, a, b, im.width, im.height);
+      if (n === 9) return draw.call(this, im, a * m, b * m, c * m, d * m, e, f, g, h);
+      return draw.apply(this, arguments);
+    }
     if (this.__hd2 && H.on) {
       var t = hiOf(im);
       if (t) {
@@ -6596,6 +6604,14 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       }
     }
     return draw.apply(this, arguments);
+  };
+  // an offscreen canvas of logical size W x H that keeps the sharp art (plain canvas when 2x is off)
+  H.canvas = function (W, Hh) {
+    var cv = document.createElement('canvas');
+    if (!H.on) { cv.width = W; cv.height = Hh; return cv; }
+    cv.width = W * K; cv.height = Hh * K; var g = cv.getContext('2d'); g.setTransform(K, 0, 0, K, 0, 0); g.__hd2 = true; cv.__k = K;
+    Object.defineProperty(cv, 'width', { value: W }); Object.defineProperty(cv, 'height', { value: Hh });
+    return cv;
   };
   // present a canvas as logical size W x H while its backbuffer is K times that
   H.upscale = function (cv, W, Hh) {
