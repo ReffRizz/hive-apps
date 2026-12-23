@@ -33,26 +33,26 @@ addEventListener('error',function(e){if(box.parentNode&&e.message)window.evFail(
 var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){clearInterval(t);box.parentNode.removeChild(box)}},100);})();
 </script><canvas id="cv"></canvas><div id="touch"></div><div id="con"><input placeholder="help"><pre></pre></div>
 <script src="art_atlas.js?v=3ea7435e" onerror="evFail()"></script><script>evLoad(0)</script>
-<script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(25)</script>
-<script src="art_hdart_1.js?v=20bd2b28" onerror="evFail()"></script><script>evLoad(32)</script>
-<script src="art_hdart_2.js?v=bc7db87e" onerror="evFail()"></script><script>evLoad(37)</script>
-<script src="art_hdart_3.js?v=5b2b5ad2" onerror="evFail()"></script><script>evLoad(42)</script>
-<script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(43)</script>
-<script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(47)</script>
-<script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(50)</script>
-<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(52)</script>
-<script src="art_hddun_3.js?v=6148bdad" onerror="evFail()"></script><script>evLoad(55)</script>
-<script src="art_hddun_4.js?v=e71f3961" onerror="evFail()"></script><script>evLoad(58)</script>
-<script src="art_hddun_5.js?v=09474b1e" onerror="evFail()"></script><script>evLoad(59)</script>
-<script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(60)</script>
-<script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(65)</script>
-<script src="art_hdworld_2.js?v=bff2492b" onerror="evFail()"></script><script>evLoad(66)</script>
-<script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(70)</script>
-<script src="art_hdport.js?v=1e9826c2" onerror="evFail()"></script><script>evLoad(70)</script>
-<script src="art_hdui.js?v=31057885" onerror="evFail()"></script><script>evLoad(77)</script>
+<script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
+<script src="art_hdart_1.js?v=b29f5dd5" onerror="evFail()"></script><script>evLoad(31)</script>
+<script src="art_hdart_2.js?v=0334486a" onerror="evFail()"></script><script>evLoad(36)</script>
+<script src="art_hdart_3.js?v=e1a2c023" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
+<script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(49)</script>
+<script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
+<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(55)</script>
+<script src="art_hddun_3.js?v=6148bdad" onerror="evFail()"></script><script>evLoad(57)</script>
+<script src="art_hddun_4.js?v=e71f3961" onerror="evFail()"></script><script>evLoad(60)</script>
+<script src="art_hddun_5.js?v=09474b1e" onerror="evFail()"></script><script>evLoad(61)</script>
+<script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(62)</script>
+<script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(66)</script>
+<script src="art_hdworld_2.js?v=bff2492b" onerror="evFail()"></script><script>evLoad(67)</script>
+<script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(71)</script>
+<script src="art_hdport.js?v=1e9826c2" onerror="evFail()"></script><script>evLoad(71)</script>
+<script src="art_hdui.js?v=31057885" onerror="evFail()"></script><script>evLoad(78)</script>
 <script src="art_hdcards.js?v=7b1af725" onerror="evFail()"></script><script>evLoad(85)</script>
 <script src="art_hdchars_1.js?v=3ee822be" onerror="evFail()"></script><script>evLoad(91)</script>
-<script src="art_hdchars_2.js?v=5f9ec29b" onerror="evFail()"></script><script>evLoad(91)</script>
+<script src="art_hdchars_2.js?v=5f9ec29b" onerror="evFail()"></script><script>evLoad(92)</script>
 <script src="art_hdchars_3.js?v=6775f2fe" onerror="evFail()"></script><script>evLoad(94)</script>
 <script src="art_hdcharmeta.js?v=1cec16d9" onerror="evFail()"></script><script>evLoad(95)</script>
 <script>'use strict';
@@ -2589,6 +2589,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (art) return art; var H = window.EV_HDART || {}, d = H.kael_anim || H.kael_turn64; if (!d) return null;
     art = { im: new Image(), meta: d.meta }; art.im.src = d.src; return art;
   }
+  var SL = null; // painted sword swings for all four facings (art/hd/kael/kael_slash)
+  function getSlash() { if (SL) return SL; var d = window.EV_HDART && EV_HDART.kael_slash; if (!d) return null; SL = { im: new Image(), meta: d.meta }; SL.im.src = d.src; return SL; }
+  var SINK = 3; // art px: boots sit inside the ground shadow instead of on its far edge
   function native(f) { var cx = EV.gfx.cx; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; f(cx, globalThis.EmberveilBridge92.view(EV.cam)); cx.restore(); }
   function frame(e, F) {
     var st = e.st || 0;
@@ -2609,7 +2612,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var D = e.dir, im = FXI[D]; if (!im) { var fd = window.EV_HDART && EV_HDART['slash_' + D]; if (!fd) return; im = FXI[D] = new Image(); im.src = fd.src; }
     if (!im.complete || !im.naturalWidth) return;
     var o = OFF[D] || OFF.d, x = Math.round(e.x * 2 - cam.x + o[0] - im.naturalWidth / 2), y = Math.round(e.y * 2 - cam.y + o[1] - im.naturalHeight / 2);
-    cx.globalAlpha = Math.max(0, Math.min(1, 1.1 - e.st * 4)); cx.drawImage(im, x, y); cx.globalAlpha = 1;
+    cx.globalAlpha = e.st < 0.05 ? 0 : Math.max(0, Math.min(0.45, 0.7 - e.st * 3)); cx.drawImage(im, x, y); cx.globalAlpha = 1;
   }
   // HD: drop the legacy ember-dot sword trail (n:2 glow size-1.4 emits from the juice hook) - the Gemini arc replaces it
   var _emit = EV.fx.emit; EV.fx.emit = function (x, y, o) { var p = W.player; if (EV.HDP && EV.HDP.on && p && p.state === 'attack' && o && o.glow && o.size === 1.4 && o.n === 2 && (o.col === '#ffd27a' || o.col === '#ff7a30')) return; return _emit.apply(this, arguments); };
@@ -2655,7 +2658,15 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       var fi = m.frames ? frame(e, m.frames) : i, row = m.frames ? i : 0;
       var blink = e.iframes > 0 && e.state !== 'roll' && ((e.t * 20) | 0) % 2;
       native(function (cx, cam) {
-        var x = Math.round(e.x * 2 - cam.x), y = Math.round(e.y * 2 - cam.y);
+        var x = Math.round(e.x * 2 - cam.x), y = Math.round(e.y * 2 - cam.y) + SINK;
+        var sw = e.state === 'attack' ? getSlash() : null;
+        if (sw && sw.im.complete && sw.im.naturalWidth) {
+          var sm = sw.meta, sc = sm.cells[0], sh = sm.cells[1], sf = Math.min(3, ((e.st || 0) / 0.065) | 0); if (e.dir === 'd') sf = [0, 2, 1, 3][sf]; // front frames read left-to-right as one arc
+          if (e.st < 0.2 && e.dir === 'u') trail(cx, cam, e);
+          cx.globalAlpha = blink ? 0.4 : 1; cx.drawImage(sw.im, sf * sc, i * sh, sc, sh, x - (sc >> 1), y - sm.baseline, sc, sh); cx.globalAlpha = 1;
+          if (e.st < 0.2 && e.dir !== 'u') trail(cx, cam, e);
+          return;
+        }
         if (e.state === 'attack' && e.st < 0.2 && e.dir === 'u') trail(cx, cam, e);
         cx.globalAlpha = blink ? 0.4 : 1;
         cx.drawImage(a.im, fi * cw, row * ch, cw, ch, x - (cw >> 1), y - m.baseline, cw, ch);
@@ -3097,6 +3108,18 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (CUR.kind === 'flora' && !CUR.cuttable && /^fern2?$/.test(n)) return;
       if (CUR.kind === 'clutter' && /_tuft\d/.test(n)) return;
       var id = propId(n), a = id && img(id); if (!a) return spr.apply(this, arguments);
+      // a fence running north-south: one picket repeated down the line (it used to draw as little sideways sections)
+      if (/fence/.test(id) && n === 'fence_short' && ((o && o.sx === .7) || (CUR.kind === 'prop' && CUR.hw === 10))) {
+        var rg = region();
+        native(function (cx, cam) {
+          var bx = Math.round(x * 2 - cam.x), by = Math.round(y * 2 - cam.y), pr = rg === 'as' ? null : img('hd17n_fence_h');
+          if (!pr) { var m = a.meta, sw = Math.max(6, Math.round(m.w * .2)); for (var yy = by - 20; yy <= by + 12; yy += m.h - 2) cx.drawImage(a.im, 0, 0, sw, m.h, bx - (sw >> 1), yy - m.h, sw, m.h); return; }
+          // post-and-rail seen from the front: two rails running away from you, then a post on top of them
+          [-2, 1].forEach(function (dx) { cx.save(); cx.translate(bx + dx + 1, by - 40); cx.rotate(Math.PI / 2); cx.drawImage(pr.im, 8, 3, 16, 3, 0, 0, 32, 2); cx.restore(); });
+          cx.drawImage(pr.im, 0, 0, 5, 14, bx - 3, by - 24, 6, 16);
+        });
+        return;
+      }
       var S = EV.assets.S[n], m = a.meta, an = m.anchor || [m.w >> 1, m.h], flip = !!(o && (o.flip || (o.sx || 1) < 0)), lw = S ? S[3] * Math.abs((o && o.sx) || 1) : m.w;
       var reps = TILE[id.replace(/^hdp_[a-z]+_/, '')] && lw > m.w * 1.6 ? Math.round(lw / (m.w - 2)) : 1, al = o && o.alpha != null ? o.alpha : 1;
       native(function (cx, cam) {
@@ -4221,9 +4244,11 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     'Skyreach': ['sky', 'earth'], 'Thornwood': ['thorn', 'earth'], 'Mirelake': ['marsh', 'marsh'], 'Frostpeak': ['kings', 'frost'],
     'Sunscorch Dunes': ['amber', 'sand'], 'Cinderpeak': ['kings', 'cinder'], 'Coral Coast': ['royal', 'sand'], 'Solmere': ['royal', 'earth']
   };
-  function regOf(A) { var sc = EV.WORLD && EV.WORLD.screens[A.pid]; return sc ? sc.region || '' : ''; }
+  // the three hand-made outdoor story screens have no look pass; they get the same ground art
+  var STORY = { eastroad: 'Westmeadow', thornwood: 'Thornwood' };
+  function regOf(A) { if (STORY[A.id]) return STORY[A.id]; var sc = EV.WORLD && EV.WORLD.screens[A.pid]; return sc ? sc.region || '' : ''; }
   function kind(A, id, reg) {
-    if (!id) return null; id = id.replace(/_h$/, ''); var R = REG[reg] || ['meadow', 'earth'], hol = /^H_/.test(A.id), coast = reg === 'Coral Coast';
+    if (!id) return null; id = id.replace(/_h$/, ''); if (id === 'darkgrass') id = 'dgrass'; else if (id === 'path') id = 'dirt'; var R = REG[reg] || ['meadow', 'earth'], hol = /^H_/.test(A.id), coast = reg === 'Coral Coast';
     var g = hol ? 'grass_hollow' : 'grass_' + R[0];
     switch (id) {
       case 'grass_w': case 'grass': case 'high': return g;
@@ -4289,8 +4314,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function softOwner(typ, w, h, seed) { var g = softOwnerG(typ, w, h, seed), r; do r = g.next(); while (!r.done); return r.value; }
   P.softOwner = softOwner; P.softOwnerG = softOwnerG;
   function* build(A) {
-    var LK = EV.look; if (!LK || !LK.owns(A)) return false;
-    var L = LK.cache[A.id]; if (!L) return null; // look pass still building: retry next frame
+    var LK = EV.look, story = !!STORY[A.id]; if (!LK || (!story && !LK.owns(A))) return false;
+    var L = story ? { PW: EV.map.w * 16, PH: EV.map.h * 16, liqM: new Uint8Array(EV.map.w * EV.map.h * 256), forest: null, faceM: new Uint8Array(EV.map.w * EV.map.h * 256) } : LK.cache[A.id];
+    if (!L) return null; // look pass still building: retry next frame
     var M = EV.map, w = M.w, h = M.h, reg = regOf(A), E = M.E, GM = P.GROUND_MAP || {}, x, y, i;
     var typ = new Int16Array(w * h).fill(-1), names = [], idx = {};
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var id = M.ground[y][x]; if (GM[id]) continue; if (E && E.K && E.K[y] && isC(E.K[y][x])) continue;
@@ -4302,7 +4328,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var cl = (REG[reg] || [0, 'earth'])[1]; if (reg === 'Pale Waste') cl = 'frost'; else if (/^H_/.test(A.id)) cl = 'cinder'; var S = stripData(cl); if (!S) return window.EV_HDART && EV_HDART['cliff_g2_' + cl] ? null : false;
     var W = w * T, H = h * T, PW = L.PW, R = W / PW, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'), id2 = g.createImageData(W, H), O = id2.data;
     // light regional grade (a third of the look pass's multiply + soft colour)
-    var GR = LK.gradeOf && LK.gradeOf(A), mr = 1, mg = 1, mb = 1, ar = 0, ag = 0, ab = 0, GS = .35;
+    var GR = !story && LK.gradeOf && LK.gradeOf(A), mr = 1, mg = 1, mb = 1, ar = 0, ag = 0, ab = 0, GS = .35;
     if (GR) { var pm = /rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(GR.mul || ''), pa = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)/.exec(GR.add || '');
       if (pm) { mr = 1 - GS + GS * pm[1] / 255; mg = 1 - GS + GS * pm[2] / 255; mb = 1 - GS + GS * pm[3] / 255; }
       if (pa) { var al = pa[4] * GS * .5; ar = pa[1] * al; ag = pa[2] * al; ab = pa[3] * al; mr *= 1 - al; mg *= 1 - al; mb *= 1 - al; } }
@@ -16782,6 +16808,93 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
   }
   if (q.addEventListener) q.addEventListener('change', show); else if (q.addListener) q.addListener(show);
   if (document.body) show(); else window.addEventListener('DOMContentLoaded', show);
+})();
+
+// ===== Touch layout: one big button under the right thumb that does the obvious thing =====
+(function () {
+  if (typeof window === 'undefined' || !window.document || !EV.ui) return;
+  var I = EV.input, W = EV.world;
+  var css = document.createElement('style');
+  // order and sizes by how often a thumb needs them; !important because earlier layouts use it too
+  function at(sel, r, b, d, font) { return '#tR .tb' + sel + '{left:auto!important;top:auto!important;right:' + r + 'px!important;bottom:' + b + 'px!important;width:' + d + 'px!important;height:' + d + 'px!important;font-size:' + font + 'px!important}'; }
+  css.textContent = at('.b1', 10, 48, 94, 28) + at('.b2', 104, 22, 64, 20) + at('.b3', 96, 140, 60, 19) + at('.b7', 14, 162, 56, 18) + at('.b4', 88, 226, 52, 17) + at('.b5', 18, 236, 46, 15) +
+    '#tR .b6{display:none!important}.tb.b1 small{font-size:12px!important;bottom:-16px!important}.tb.ev-off{visibility:hidden!important}';
+  document.head.appendChild(css);
+
+  function ctx() { var p = W.player; return EV.game.mode === 'play' && p && EV.ui.context ? EV.ui.context(p) : null; }
+  // the big button also glides and digs, so those moments need no second button
+  var _gu = EV.game.update;
+  EV.game.update = function (dt) {
+    var p = W.player, S = EV.state;
+    if (I.mode === 'touch' && I.pressed.attack && p && S && !(EV.ui.dlg || EV.ui.menu || EV.ui.choice)) {
+      var c = ctx();
+      if (c === 'Glide' && S.inv.glider_cloak) { I.pressed.attack = false; EV.ITEMS.all.glider_cloak.use(p); }
+      else if (c === 'Dig' && S.inv.shovel) { I.pressed.attack = false; EV.ITEMS.all.shovel.use(p); }
+    }
+    _gu.call(EV.game, dt);
+  };
+
+  // buttons appear when there is something for them to do
+  function label(el, t) { var s = el && el.querySelector('small'); if (s && s.textContent !== t) s.textContent = t; }
+  function show(el, on) { if (el) el.classList.toggle('ev-off', !on); }
+  function refresh() {
+    var R = document.getElementById('tR'), S = EV.state, p = W.player; if (!R || !S || !S.inv) return;
+    var b = function (n) { return R.querySelector('.' + n); }, c = ctx();
+    label(b('b1'), c && c !== 'Hop' && c !== 'Climb' ? c.toLowerCase() : S.inv.sword ? 'sword' : 'act');
+    show(b('b3'), !!S.equip); show(b('b4'), !!(S.flags && S.flags.wisp)); show(b('b7'), !!S.inv.shield);
+    show(b('b5'), !!p && (!!p.lock || !!W.find(function (o) { return !o.dead && (o.kind === 'enemy' || o.kind === 'boss') && EV.util.dist(o, p) < 160; })));
+  }
+  EV.phoneRefresh = refresh;
+  setInterval(function () { try { refresh(); } catch (e) { } }, 150);
+})();
+
+// ===== Zoom: a closer SNES-style view (16 x 9 tiles instead of 20 x 11), one button to flip it =====
+(function () {
+  if (typeof window === 'undefined' || !window.document || !EV.ui) return;
+  var W = EV.world, I = EV.input, Z = 1.25, mode = 'close', big = null, wrapped = false;
+  try { mode = localStorage.getItem('ev2_zoom') || 'close'; } catch (e) { }
+  function set(m) { mode = m; try { localStorage.setItem('ev2_zoom', m); } catch (e) { } if (EV.game.toast) EV.game.toast(m === 'close' ? 'View: close' : 'View: wide'); }
+  EV.zoom = { get: function () { return mode; }, set: set };
+  // the world is already on the canvas when the HUD starts, so enlarge it there and draw the HUD untouched on top
+  function enlarge() {
+    var p = W.player, cx = EV.gfx.cx, cv = cx && cx.canvas, BR = globalThis.EmberveilBridge92;
+    if (mode !== 'close' || !p || !cv || cv.width !== 640 || !BR) return;
+    if (W.find(function (o) { return o.kind === 'boss' && !o.dead && !o.gone; })) return; // bosses need the whole room
+    var sw = Math.round(640 / Z), sh = Math.round(360 / Z), v = BR.view(EV.cam);
+    var x = Math.max(0, Math.min(640 - sw, Math.round(p.x * 2 - v.x - sw / 2))), y = Math.max(0, Math.min(360 - sh, Math.round(p.y * 2 - v.y - 20 - sh / 2)));
+    if (!big) { big = document.createElement('canvas'); big.width = sw * 2; big.height = sh * 2; }
+    var g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(cv, x, y, sw, sh, 0, 0, sw * 2, sh * 2); // whole pixels first, so edges stay crisp
+    cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = true; cx.drawImage(big, 0, 0, 640, 360); cx.restore();
+  }
+  var _gu = EV.game.update;
+  EV.game.update = function (dt) {
+    if (!wrapped && EV.ui.hud) { wrapped = true; var hud = EV.ui.hud; EV.ui.hud = function () { try { enlarge(); } catch (e) { } return hud.apply(this, arguments); }; }
+    return _gu.call(EV.game, dt);
+  };
+  addEventListener('keydown', function (e) { if (e.code === 'Minus') set(mode === 'close' ? 'wide' : 'close'); });
+  var _bt = I.buildTouch;
+  I.buildTouch = function (root) {
+    _bt.call(I, root); var L = root.querySelector('#tL'); if (!L) return;
+    var b = document.createElement('div'); b.className = 'tb b10'; b.dataset.a = 'zoom'; b.textContent = '\u2315';
+    var s = document.createElement('small'); s.textContent = 'zoom'; b.appendChild(s); L.appendChild(b);
+    function flip(e) { e.preventDefault(); set(mode === 'close' ? 'wide' : 'close'); }
+    b.addEventListener('touchstart', flip, { passive: false }); b.addEventListener('mousedown', flip);
+  };
+  var css = document.createElement('style');
+  css.textContent = '#tL .tb.b10{left:8px!important;top:114px!important;width:44px!important;height:44px!important;font-size:24px!important}body.ev-menu .tb.b10{display:none!important}' +
+    '@media (max-aspect-ratio: 16/9){#tL .tb.b9{left:60px!important;top:10px!important}#tL .tb.b10{left:112px!important;top:10px!important}}'; // tablets: one row, clear of the hearts
+  document.head.appendChild(css);
+})();
+
+// ===== Placement fixes near the start: the cave arch stood in the East Road, the dog bed sat on a bed =====
+(function () {
+  var MOVE = { eastroad: [['k', 'cavemouth', 12.6, 5.6]], kael_home: [['p', 'er_dogbed', 8.2, 4]] };
+  var _g = EV.AREAS.get;
+  EV.AREAS.get = function (id) {
+    var A = _g.apply(this, arguments);
+    if (A && MOVE[id] && !A._placed) { A._placed = 1; MOVE[id].forEach(function (m) { (A.objects || []).forEach(function (o) { if (o[m[0]] === m[1]) { o.x = m[2]; o.y = m[3]; } }); }); }
+    return A;
+  };
 })();
 
 // ===== Playtest fixes: the first hour, on a phone, in HD =====
