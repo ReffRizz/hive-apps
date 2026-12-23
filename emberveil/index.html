@@ -34,10 +34,11 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 </script><canvas id="cv"></canvas><div id="touch"></div><div id="con"><input placeholder="help"><pre></pre></div>
 <script src="art_atlas.js?v=3ea7435e" onerror="evFail()"></script><script>evLoad(0)</script>
 <script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
-<script src="art_hdart_1.js?v=3a448961" onerror="evFail()"></script><script>evLoad(30)</script>
+<script src="art_hdart_1.js?v=369eb9d2" onerror="evFail()"></script><script>evLoad(30)</script>
 <script src="art_hdart_2.js?v=b5184166" onerror="evFail()"></script><script>evLoad(35)</script>
 <script src="art_hdart_3.js?v=3902c10e" onerror="evFail()"></script><script>evLoad(44)</script>
 <script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_font.js?v=3a4f0519" onerror="evFail()"></script><script>evLoad(45)</script>
 <script src="art_hdanim.js?v=3de35174" onerror="evFail()"></script><script>evLoad(46)</script>
 <script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(50)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
@@ -1636,9 +1637,17 @@ EV.boot = function () {
   EV.COLLECTIBLES.register('heartc', { spr: 'i_heartc', scale: 0.8, glow: 'rgba(255,90,110,', collect: function () { var S = EV.state; S.hearts++; S.hp = S.hearts * 4; EV.ui.say([{ text: 'Heart Container! Your life grows by one full heart.', icon: 'i_heartc' }]); } });
   // ---------- Exits that need a condition ----------
   var _exit = W.kinds.exit;
+  function pushBack(p, e, s) { // straight back the way he came, one clear step outside the trigger
+    var sx = s.dx ? (s.dx > 0 ? 1 : -1) : s.dy ? 0 : (EV.map.w * 8 > e.x ? 1 : -1), sy = s.dy ? (s.dy > 0 ? 1 : -1) : 0;
+    for (var k = 3; k < 40; k += 3) {
+      var tx = sx ? e.x + sx * ((s.w || 8) + 2 + k) : p.x, ty = sy ? e.y + sy * ((s.h || 8) + 2 + k) : p.y;
+      if (!EV.map.boxBlocked(tx, ty, 5, 3)) { p.x = tx; p.y = ty; return; }
+      tx = sx ? tx : e.x; ty = sy ? ty : e.y; if (!EV.map.boxBlocked(tx, ty, 5, 3)) { p.x = tx; p.y = ty; return; }
+    }
+  }
   W.kinds.exit = function (e, s) {
     _exit(e, s); if (!s.need) return; var up = e.update; e.nag = 0;
-    e.update = function (dt) { e.nag -= dt; var p = W.player; if (!EV.script.cond(s.need) && Math.abs(p.x - e.x) < (s.w || 8) + 2 && Math.abs(p.y - e.y) < (s.h || 8) + 2) { p.x -= (p.x > e.x ? -1 : 1) * 3; if (s.dx) p.x += s.dx; if (s.dy) p.y += s.dy; if (e.nag <= 0) { e.nag = 2; EV.game.toast(s.nag || 'Not yet.'); } return; } up(dt); };
+    e.update = function (dt) { e.nag -= dt; var p = W.player; if (!EV.script.cond(s.need) && Math.abs(p.x - e.x) < (s.w || 8) + 2 && Math.abs(p.y - e.y) < (s.h || 8) + 2) { pushBack(p, e, s); if (e.nag <= 0) { e.nag = 2; EV.game.toast(s.nag || 'Not yet.'); } return; } up(dt); };
   };
   // ---------- Tower: lamp lights when charted ----------
   var _tower = W.kinds.tower;
@@ -1652,6 +1661,7 @@ EV.boot = function () {
   var _npc = W.kinds.npc;
   W.kinds.npc = function (e, s) {
     _npc(e, s); var d = e.def, base = d.spr.replace(/^n_/, ''), up = e.update, ia = e.interact;
+    if (d.when && EV.state && !EV.script.cond(d.when)) { e.hidden = true; e.solid = false; }
     e.update = function (dt) { var on = !d.when || EV.script.cond(d.when); if (!on) { e.hidden = true; e.solid = false; e.interact = null; return; } e.interact = ia; up(dt); e.solid = !e.hidden; if (e.hidden) e.interact = null; if (d.face && !e.walking && !EV.ui.busy()) e.dir = d.face; };
     e.draw = function () {
       if (e.hidden) return; var D = e.dir, fr, flip = false, ph = EV.life.phase(e);
@@ -2592,7 +2602,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   }
   var SL = null; // painted sword swings for all four facings (art/hd/kael/kael_slash)
   function getSlash() { if (SL) return SL; var d = window.EV_HDART && EV_HDART.kael_slash; if (!d) return null; SL = { im: new Image(), meta: d.meta }; SL.im.src = d.src; return SL; }
-  var WK = null; function getWalk() { if (WK) return WK; var d = window.EV_HDART && EV_HDART.kael_walk; if (!d) return null; WK = { im: new Image(), meta: d.meta }; WK.im.src = d.src; return WK; }
+  var WK = null; function getWalk() { return null; /* the 8-frame walk sheet was soft and off-model next to the standing art: the sharp part-split walk is used */ if (WK) return WK; var d = window.EV_HDART && EV_HDART.kael_walk; if (!d) return null; WK = { im: new Image(), meta: d.meta }; WK.im.src = d.src; return WK; }
   // standing and walking use the painted 8-frame cycle (the other poses keep their own sheet)
   function walking(e) { return e.state !== 'attack' && e.state !== 'roll' && e.state !== 'hurt' && e.state !== 'hold' && !e.holdItem && !e.hdGet && !e.carry && !(e.hdPose && e.t < e.hdPoseEnd) && !W.find(function (o) { return o.kind === 'hook'; }); }
   var SINK = 3; // art px: boots sit inside the ground shadow instead of on its far edge
@@ -2727,8 +2737,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function litWindows(ims, W, H) {
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d');
     g.drawImage(ims.walls, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(ims.glow, 0, 0);
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,186,90,.55)'; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35; g.drawImage(cv, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,176,76,.34)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .08; g.drawImage(cv, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     var mc = document.createElement('canvas'); mc.width = W; mc.height = H; var mg = mc.getContext('2d'); mg.drawImage(ims.glow, 0, 0);
     var d = mg.getImageData(0, 0, W, H).data, spots = [];
     for (var cy = 0; cy < H; cy += T) for (var cx = 0; cx < W; cx += T) { var n = 0, sx = 0, sy = 0;
@@ -3005,6 +3015,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (HOP[key]) return e._moving ? (t * 7 | 0) % n : ((t * 2 | 0) % 2 ? 3 : 0);
     return e._moving ? ((e._walk || 0) / 5 | 0) % n : 1;
   }
+  if (EV.HDP) EV.HDP.enemyKey = pick;
   function img(k, an) {
     if (imgs[k]) return imgs[k]; var src = an ? an.src : window.EV_HDENEMIES && EV_HDENEMIES[k]; if (!src) return null;
     var im = new Image(); im.src = src; return (imgs[k] = im);
@@ -3178,7 +3189,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var orig = W.kinds.npc;
     W.kinds.npc = function (e, s) {
       var r = orig.apply(this, arguments), d = e.def || {}, sp = String(d.spr || '');
-      if (d.pose || /^br_|lie|sit|hurt/.test(sp)) return r; // Bramble, lying / sitting poses keep their legacy art
+      if (d.pose || /^br_|lie|sit|hurt/.test(sp) || /\b(Hollis|Marigold|Sten)\b/i.test(d.name || '')) return r; // their own sets: one look for walking, working and talking; // Bramble, lying / sitting poses keep their legacy art
       hdDraw(e, 'hdn_' + npcSheet(e)); return r;
     };
     var tf = W.kinds.townsfolk; if (tf) W.kinds.townsfolk = function (e, s) { // wandering Solmere / road crowd: sheet from the legacy base, else hashed
@@ -6410,6 +6421,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (!G || !cv) return;
     var el = document.elementFromPoint(cx, cy);
     if (el && el.dataset && el.dataset.a) return; // a game button does its own job
+    if (EV.bigui && EV.bigui.owns()) return; // the big menu, choices and title slots take their own taps
     if (G.mode === 'title') {
       var r = cv.getBoundingClientRect(), x = (cx - r.left) / r.width * EV.W, y = (cy - r.top) / r.height * EV.H, hd = EV.HD && EV.HD.on;
       for (var n = 0; n < 3; n++) { var top = hd ? 50 + n * 18.6 : 120 + n * 30, h = hd ? 17 : 24; if (x > EV.W / 2 - 100 && x < EV.W / 2 + 100 && y >= top - 1 && y <= top + h + 1) G.sel = n; }
@@ -8122,7 +8134,7 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
   // ---------- NPC sheets (scaled to Kael: adult 50 stored px, Pip 75%) ----------
   N.get('corwin').sheet = 'corwin';
   N.get('marigold').sheet = 'marigold'; N.get('marigold').eact = { frames: 'nv_marigold_act', mode: 'loop', fps: 5, len: [6, 11], gap: [3, 6], start: true };
-  N.get('orla').sheet = 'orla'; N.get('orla').eact = { frames: 'nv_orla_act', mode: 'once', fps: 2.2, len: [2.2, 2.6], gap: [5, 10] };
+  N.get('orla').sheet = null; /* the painted 'orla' poses are a bearded man: she keeps her own HD woman art */
   N.get('pip').sheet = 'pip'; N.get('pip').act = 'lantern';
   N.get('guard').sheet = 'hollis'; N.get('guard').act = 'salute';
   N.get('nettie').sheet = 'nettie'; N.get('nettie').act = 'knit';
@@ -14284,6 +14296,7 @@ EV.WRITING={"story":{"meta":{"what":"Full scene scripts for every story beat. Li
   var _wk = EV.weather.kind; EV.weather.kind = function () { var k = _wk.apply(this, arguments), A = EV.map.area, s = EV.state; if (s && s.flags.mire_quiet && k === 'fog' && A && /^H_/.test(A.pid || '') && EV.time.night() < .5) return 'clear'; return k; };
   var _lr = EV.light.render; EV.light.render = function (dark, t) { var A = EV.map.area, s = EV.state; if (s && s.flags.hollow_lamps && A && /^H_/.test(A.pid || '') && !A.indoor) dark = dark * .55; return _lr.call(this, dark, t); };
   var _ss = EV.story.skyStage; EV.story.skyStage = function () { return _ss(); };
+  EV.mapMarks = function () { var s = EV.state; return Object.keys(HK).filter(function (f) { return HK[f][0] === 'mapmark' && s.flags[f]; }).map(function (f) { return HK[f][2]; }); };
   // map marks: listed under the world map; royal guard allies at the final fight
   var _mr = EV.ui.menuRender; EV.ui.menuRender = function () { var r = _mr.apply(this, arguments); var m = EV.ui.menu, s = EV.state; if (!m || !s || (EV.ui.TABS || [])[m.tab] !== 'Map') return r; var L = Object.keys(HK).filter(function (f) { return HK[f][0] === 'mapmark' && s.flags[f]; }).map(function (f) { return HK[f][2]; });
     if (L.length) { var c = G.cx; c.save(); c.setTransform(EV.RS, 0, 0, EV.RS, 0, 0); G.text('Marked: ' + L.join(', '), 18, EV.H - 30, { size: 6, color: '#bdf' }); c.restore(); } return r; };
@@ -17225,6 +17238,381 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
     real.save(); real.setTransform(1, 0, 0, 1, 0, 0); real.globalAlpha = .45; real.drawImage(ghost, 0, 0); real.restore();
     return r;
   };
+})();
+
+// ===== Big UI (HD play mode): pause menu, dialogue, choices and title slots on their own sharp 1280x720 canvas =====
+// Phone first: large SNES-style pixel type, painted window frames, a CLOSE button that is always in view, and every tab,
+// row and button answers a tap. Keys and pads keep working through the menu's own update code.
+(function () {
+  if (typeof document === 'undefined') return;
+  var boot = EV.boot; EV.boot = function () { EV.boot = boot; var r = boot.apply(this, arguments); try { install(); } catch (e) { console.warn('big ui', e); } return r; };
+
+  function install() {
+    var U = EV.ui, G = EV.gfx, I = EV.input, W = EV.world, cv = document.getElementById('cv');
+    if (!cv) return;
+    var on = function () { return EV.HDP && EV.HDP.on; };
+    var ov = document.createElement('canvas'); ov.id = 'bigui'; ov.width = 1280; ov.height = 720;
+    ov.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;pointer-events:none';
+    cv.parentNode.insertBefore(ov, cv.nextSibling);
+    var cx = ov.getContext('2d');
+    var css = document.createElement('style'); css.textContent = 'body.ev-big-menu #tL,body.ev-big-menu #tR,body.ev-big-menu #tL .tb,body.ev-big-menu #tR .tb,body.ev-big-menu .stick{visibility:hidden!important}body.ev-big-dlg #tR .tb:not(.b1){visibility:hidden!important}'; document.head.appendChild(css);
+    if (window.EV_FONT && window.FontFace) new FontFace('EVPix', 'url(' + EV_FONT + ')', { weight: '400' }).load().then(function (f) { document.fonts.add(f); }, function () {});
+
+    var ims = {};
+    function load(key, src) { var a = ims[key]; if (!a) { if (!src) return null; a = ims[key] = new Image(); a.src = src; } return a.complete && a.naturalWidth ? a : null; }
+    function ui(n) { return load('ui/' + n, window.EV_HDUI && EV_HDUI[n]); }
+    if (window.EV_HDUI) Object.keys(EV_HDUI).forEach(ui);
+
+    var hits = [], touch = function () { return I.mode === 'touch'; };
+    function hit(x, y, w, h, fn) { hits.push([x, y, w, h, fn]); }
+    function S() { return EV.state; }
+
+    // ---------- drawing ----------
+    function font(sz) { cx.font = '400 ' + Math.round(sz * 1.24) + 'px EVPix,"Trebuchet MS",Verdana,sans-serif'; }
+    function txt(s, x, y, sz, col, al) { s = String(s); font(sz); cx.textAlign = al || 'left'; cx.textBaseline = 'top'; cx.fillStyle = 'rgba(8,5,14,.9)'; cx.fillText(s, x + 1.6, y + 1.6); cx.fillStyle = col || '#fff6e0'; cx.fillText(s, x, y); }
+    function ink(s, x, y, sz, col, al) { font(sz); cx.textAlign = al || 'center'; cx.textBaseline = 'middle'; cx.fillStyle = col; cx.fillText(s, x, y); }
+    function width(s, sz) { font(sz); return cx.measureText(String(s)).width; }
+    function wrap(t, w, sz) { font(sz); var out = [], line = ''; String(t || '').split(' ').forEach(function (wd) { var tt = line ? line + ' ' + wd : wd; if (line && cx.measureText(tt).width > w) { out.push(line); line = wd; } else line = tt; }); if (line) out.push(line); return out; }
+    function clip(s, w, sz) { s = String(s); if (width(s, sz) <= w) return s; while (s.length > 1 && width(s + '…', sz) > w) s = s.slice(0, -1); return s.replace(/\s+$/, '') + '…'; }
+    function para(t, x, y, w, sz, col, max) { var L = wrap(t, w, sz), lh = Math.round(sz * 1.3); L.slice(0, max || 99).forEach(function (l, i) { txt(i === max - 1 && L.length > max ? clip(l + ' …', w, sz) : l, x, y + i * lh, sz, col); }); return y + Math.min(L.length, max || 99) * lh; }
+    function box(x, y, w, h, fill, edge, r) { r = r == null ? 6 : r; cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (edge) { cx.strokeStyle = edge; cx.lineWidth = 2; cx.stroke(); } }
+    function grad(y, h, a, b) { var g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+    function win(x, y, w, h) { // the painted gold-edged window, deep blue inside
+      box(x + 4, y + 4, w - 8, h - 8, grad(y, h, '#232c5e', '#10142e'), null, 8);
+      var n = {}, ok = ['tl', 't', 'tr', 'l', 'r', 'bl', 'b', 'br'].every(function (k) { return (n[k] = ui('nine_' + k)); });
+      if (!ok) { box(x, y, w, h, null, '#d8a84a', 8); return; }
+      var t = 18, c = 12, W0 = n.tl.width, H0 = n.tl.height; cx.imageSmoothingEnabled = true;
+      cx.drawImage(n.t, 16, 0, 30, t, x + c, y, w - 2 * c, c); cx.drawImage(n.b, 16, n.b.height - t, 30, t, x + c, y + h - c, w - 2 * c, c);
+      cx.drawImage(n.l, 0, 14, t, 26, x, y + c, c, h - 2 * c); cx.drawImage(n.r, n.r.width - t, 14, t, 26, x + w - c, y + c, c, h - 2 * c);
+      cx.drawImage(n.tl, 0, 0, t, t, x, y, c, c); cx.drawImage(n.tr, W0 - t, 0, t, t, x + w - c, y, c, c); cx.drawImage(n.bl, 0, H0 - t, t, t, x, y + h - c, c, c); cx.drawImage(n.br, W0 - t, H0 - t, t, t, x + w - c, y + h - c, c, c);
+    }
+    function button(x, y, w, h, label, fn, o) { o = o || {}; box(x, y, w, h, grad(y, h, o.a || '#f0dcae', o.b || '#c9a566'), o.edge || '#6b4a1e', 7); box(x + 2.5, y + 2.5, w - 5, h - 5, null, 'rgba(255,255,255,.35)', 5); ink(label, x + w / 2, y + h / 2 + 1, o.size || 16, o.ink || '#3a2008'); if (fn) hit(x - 2, y - 2, w + 4, h + 4, fn); }
+    function row(x, y, w, h, sel) { box(x, y, w, h, sel ? 'rgba(255,214,90,.24)' : 'rgba(255,255,255,.055)', sel ? '#ffd85a' : null, 5); }
+    // legacy sprite onto the sharp canvas, fitted into a square
+    function sprite(n, x, y, size, alpha) { var s = EV.assets.S[n]; if (!s) return; var im = EV.assets.pages[s[0]]; var w = s[3], h = s[4], k = size / Math.max(w, h); cx.save(); if (alpha != null) cx.globalAlpha = alpha; cx.imageSmoothingEnabled = false; cx.drawImage(im, s[1], s[2], w, h, x - w * k / 2, y - h * k / 2, w * k, h * k); cx.restore(); }
+    function icon(n, x, y, size, alpha) { var H = EV.HDUI && EV.HDUI.iconMap && EV.HDUI.iconMap(), a = H && H[n] && ui(H[n]); if (!a) return sprite(n, x, y, size, alpha); var k = size / Math.max(a.width, a.height); cx.save(); if (alpha != null) cx.globalAlpha = alpha; cx.imageSmoothingEnabled = true; cx.drawImage(a, x - a.width * k / 2, y - a.height * k / 2, a.width * k, a.height * k); cx.restore(); }
+
+    function press(a) { I.tlatch[a] = true; }
+    function sfx() { if (EV.audio) EV.audio.sfx('select'); }
+    // a tap picks the row; a tap on the picked row (or at once, when now) does it
+    function pick(i, now) { return function () { var m = U.menu; if (!m) return; if (m.sel !== i) { m.sel = i; sfx(); if (now) press('attack'); } else press('attack'); }; }
+    // scrolling list: draws rows that fit, keeps the picked one in view, adds big up/down buttons
+    function list(n, sel, x, y, w, rowH, vis, draw, now) {
+      var top = Math.max(0, Math.min(n - vis, sel - Math.floor(vis / 2))), rw = n > vis ? w - 34 : w;
+      for (var i = top; i < Math.min(n, top + vis); i++) { var ry = y + (i - top) * rowH; row(x, ry, rw, rowH - 3, i === sel); draw(i, x, ry, rw); hit(x, ry, rw, rowH, pick(i, now)); }
+      if (n > vis) { var bh = Math.min(52, vis * rowH / 2 - 3); button(x + w - 30, y, 30, bh, '▲', function () { U.menu.sel = Math.max(0, U.menu.sel - vis); sfx(); }); button(x + w - 30, y + vis * rowH - 3 - bh, 30, bh, '▼', function () { U.menu.sel = Math.min(n - 1, U.menu.sel + vis); sfx(); }); }
+    }
+
+    // ---------- the pause menu ----------
+    var NAME = { Map: 'Map', Quests: 'Quests', Items: 'Items', Gear: 'Gear', Wisp: 'Wisp', Journal: 'Journal', Collections: 'Album', Bestiary: 'Beasts', System: 'System' };
+    function subs(t) { return { Items: ['Key items', 'Items', 'Quest items'], Gear: ['Wardrobe', 'Gear'], Wisp: ['Powers', 'Bond tree'], Quests: ['Main', 'Stories', 'Odd jobs', 'Bounties', 'Trading'], Journal: ['Corwin', 'Letters', 'Ledger', 'Verses', 'Notes', 'Story'], Collections: ['Sets', 'Regions'], System: ['Save and settings', 'Controls'] }[t]; }
+    function clock(t) { var h = (t / 3600) | 0, m = ((t / 60) | 0) % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
+    var CX = 162, CW = 462;
+
+    function menu(m) {
+      cx.fillStyle = 'rgba(4,3,10,.82)'; cx.fillRect(0, 0, 640, 360);
+      win(4, 4, 144, 352); win(150, 4, 486, 352);
+      var TABS = U.TABS || [], t = TABS[m.tab];
+      button(12, 11, 128, 38, '✕  CLOSE', function () { U.menu = null; sfx(); }, { a: '#e0574a', b: '#9c2418', edge: '#ffd27a', ink: '#fff6e0', size: 19 });
+      TABS.forEach(function (name, i) { var y = 53 + i * 33, sel = i === m.tab; button(sel ? 16 : 12, y, sel ? 128 : 128, 30, NAME[name] || name, function () { if (m.tab !== i) { m.tab = i; m.sel = 0; m.sub = 0; m.zoom = null; sfx(); } }, sel ? { a: '#fff0a8', b: '#f0b83c', edge: '#fff', ink: '#7a1408', size: 18 } : { a: '#d9c497', b: '#a98a52', size: 16 }); });
+      txt(NAME[t] || t, CX, 13, 23, '#ffd96a');
+      txt((S().heroLamp ? "Hero's Lamp  " : '') + 'Time ' + clock(S().playT || 0), 624, 17, 13, '#b9c4ee', 'right');
+      var SB = subs(t), y0 = 44;
+      if (SB) { var gap = 5, sz = 14, tot = SB.reduce(function (a, n) { return a + width(n, sz) + 16 + gap; }, -gap); if (tot > CW) { sz = 13; gap = 3; }
+        var x = CX; SB.forEach(function (n, i) { var sel = i === m.sub % SB.length, w = width(n, sz) + (tot > CW ? 10 : 16); button(x, 43, w, 27, n, function () { if (m.sub !== i) { m.sub = i; m.sel = 0; m.csel = 0; sfx(); } }, sel ? { a: '#fff0a8', b: '#f0b83c', edge: '#fff', ink: '#7a1408', size: sz } : { a: '#4a5490', b: '#2b3266', edge: '#8792d0', ink: '#eef0ff', size: sz }); x += w + gap; }); y0 = 77; }
+      var L = U.menuList ? U.menuList() : [];
+      (SCREEN[t] || function () {})(m, L, y0);
+      var foot = I.mode === 'pad' ? EV.btn('lock') + ': next tab    ' + EV.btn('shield') + ': section    ' + EV.btn('attack') + ': choose    ' + EV.btn('menu') + ': close' : touch() ? 'Tap to choose. Tap CLOSE to go back to the game.' : EV.btn('lock') + ': next tab    ' + EV.btn('attack') + ': choose    Esc: close';
+      txt(foot, CX + CW / 2, 336, 12, '#aab4e0', 'center');
+    }
+
+    var SCREEN = {};
+    SCREEN.Items = function (m, L, y0) {
+      var s = S(), cols = 6, cell = 44, r0 = Math.max(0, ((m.sel / cols) | 0) - 3);
+      box(CX, y0, cols * cell + 4, 4 * cell + 4, 'rgba(0,0,0,.28)', 'rgba(255,220,150,.25)');
+      L.forEach(function (id, i) { var r = ((i / cols) | 0) - r0; if (r < 0 || r > 3) return; var x = CX + 2 + (i % cols) * cell, y = y0 + 2 + r * cell, it = EV.ITEMS.all[id]; row(x + 2, y + 2, cell - 4, cell - 4, i === m.sel); icon(it.icon, x + cell / 2, y + cell / 2, 30);
+        if (s.inv[id] > 1) txt(s.inv[id], x + cell - 5, y + cell - 18, 13, '#fff', 'right'); if (s.equip === id) txt('B', x + 5, y + 3, 13, '#ffe070'); hit(x, y, cell, cell, pick(i)); });
+      var dx = CX + cols * cell + 14, dw = CX + CW - dx, id2 = L[m.sel], it2 = EV.ITEMS.all[id2];
+      box(dx, y0, dw, 246, 'rgba(0,0,0,.28)', 'rgba(255,220,150,.25)');
+      if (!it2) { para('Nothing here yet.', dx + 10, y0 + 12, dw - 20, 17, '#aab'); }
+      else { icon(it2.icon, dx + dw / 2, y0 + 30, 40); var yy = para(it2.name, dx + 10, y0 + 56, dw - 20, 17, '#ffd96a', 2); para(EV.keyText(it2.desc || ''), dx + 10, yy + 4, dw - 20, 14, '#eef0ff', Math.floor((y0 + 204 - yy) / 18));
+        if (it2.use) button(dx + 10, y0 + 208, dw - 20, 30, s.equip === id2 ? 'Equipped' : 'Equip', function () { press('attack'); }); }
+      var mats = Object.keys(s.mats || {}).filter(function (k) { return s.mats[k] > 0; }).map(function (k) { return EV.MATS[k] + ' x' + s.mats[k]; });
+      var ing = Object.keys(s.ingr || {}).filter(function (k) { return s.ingr[k] > 0; }).map(function (k) { return EV.ING[k] + ' x' + s.ingr[k]; });
+      para('Materials: ' + (mats.join(', ') || 'none yet') + (ing.length ? '.  Food: ' + ing.join(', ') : ''), CX, y0 + 190, cols * cell, 14, '#d8c9a0', 4);
+    };
+
+    var KS = null;
+    function sprite(x, y) {
+      var d = window.EV_HDART && EV_HDART.kael_anim; if (!d) return; if (!KS) { KS = new Image(); KS.src = d.src; } if (!KS.complete || !KS.naturalWidth) return;
+      var cw = d.meta.cells[0], ch = d.meta.cells[1], k = 3; cx.save(); cx.imageSmoothingEnabled = false;
+      cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.ellipse(x, y - 4, 36, 8, 0, 0, 6.29); cx.fill();
+      cx.drawImage(KS, 0, 0, cw, ch, Math.round(x - cw * k / 2), Math.round(y - 4 - d.meta.baseline * k), cw * k, ch * k); cx.restore(); }
+    function kael(x, y, h) { // painted full-body hero, fitted and centred on its feet
+      var a = ui('kael_full'); if (!a) return sprite(x, y); var k = h / a.height; cx.save(); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+      cx.fillStyle = 'rgba(0,0,0,.4)'; cx.beginPath(); cx.ellipse(x, y - 3, a.width * k * .36, 7, 0, 0, 6.29); cx.fill();
+      cx.drawImage(a, x - a.width * k / 2, y - h, a.width * k, h); cx.restore(); }
+    SCREEN.Gear = function (m, L, y0) {
+      var s = S();
+      if (m.sub % 2) { if (!L.length) return void txt('No gear yet.', CX + 8, y0 + 10, 18, '#aab');
+        return list(L.length, m.sel, CX, y0, CW, 36, 7, function (i, x, y, w) { var it = EV.ITEMS.all[L[i]]; icon(it.icon, x + 20, y + 16, 26); txt(it.name, x + 42, y + 8, 17); if (s.equip === L[i]) txt('Equipped', x + w - 10, y + 9, 14, '#ffe070', 'right'); }, true); }
+      var owned = EV.ARMOUR.filter(function (a) { return EV.armour.own(a[0]); }).length;
+      txt(owned + ' of ' + EV.ARMOUR.length + ' outfits found', CX, y0, 13, '#ffb0c0');
+      list(EV.ARMOUR.length, m.sel, CX, y0 + 19, 236, 29, 8, function (i, x, y, w) { var a = EV.ARMOUR[i], own = EV.armour.own(a[0]);
+        box(x + 6, y + 6, 14, 14, own ? a[2] || '#4a6a3a' : '#2a2b40', 'rgba(0,0,0,.6)', 3);
+        txt(clip(own ? a[1] : 'Not found yet', w - 34, 15), x + 26, y + 5, 15, own ? (s.wear === a[0] ? '#ffe070' : '#fff6e0') : '#7d82a8'); }, false);
+      var px = CX + 244, pw = CX + CW - px, A = EV.ARMOUR[m.sel], own = A && EV.armour.own(A[0]);
+      box(px, y0, pw, 251, 'rgba(0,0,0,.3)', 'rgba(255,220,150,.3)');
+      var g = cx.createRadialGradient(px + 52, y0 + 130, 4, px + 52, y0 + 130, 90); g.addColorStop(0, 'rgba(255,220,150,.38)'); g.addColorStop(1, 'rgba(255,220,150,0)'); cx.fillStyle = g; cx.fillRect(px + 2, y0 + 30, 102, 200);
+      kael(px + 52, y0 + 206, 150);
+      if (A) { var yy = para(own ? A[1] : 'Undiscovered', px + 106, y0 + 12, pw - 112, 16, '#ffb0c0', 3); para(own ? 'Set bonus: ' + A[4] : 'Somewhere out there. Keep exploring.', px + 106, yy + 6, pw - 112, 13, '#eef0ff', Math.floor((y0 + 202 - yy) / 17));
+        if (own) { if (s.wear === A[0]) txt('Wearing now', px + pw / 2, y0 + 222, 16, '#bfe0ff', 'center'); else button(px + 30, y0 + 214, pw - 60, 30, 'Wear it', function () { press('attack'); }); } }
+    };
+
+    SCREEN.Wisp = function (m, L, y0) {
+      var s = S(), Wp = s.wisp;
+      if (m.sub % 2) { txt('Bond: ' + EV.bond.pts() + ' points', CX, y0, 14, '#bfe8ff'); var n = EV.BOND.length;
+        EV.BOND.forEach(function (b, i) { var last = i === n - 1 && n % 3 === 1, c = last ? 1 : i % 3, r = (i / 3) | 0, x = CX + c * 155, y = y0 + 20 + r * 35, have = EV.bond.has(b[0]);
+          box(x, y, 150, 32, have ? 'rgba(90,170,220,.35)' : 'rgba(255,255,255,.06)', i === m.sel ? '#ffd85a' : have ? '#9fe0ff' : null, 6);
+          txt(clip(b[1], 144, 14), x + 75, y + 3, 14, have ? '#ffe070' : '#eef0ff', 'center'); txt(have ? 'Learned' : b[3] + ' bond', x + 75, y + 18, 11, '#a8d8ee', 'center'); hit(x, y, 150, 34, pick(i)); });
+        var B = EV.BOND[m.sel]; if (B) para(B[2] + (EV.bond.has(B[0]) ? '' : '  (tap again to learn)'), CX, y0 + 20 + Math.ceil(n / 3) * 35 + 4, CW, 14, '#eef0ff', Math.max(1, Math.floor((332 - (y0 + 24 + Math.ceil(n / 3) * 35)) / 18)));
+        return; }
+      txt('Motes ' + Wp.motes + '     Energy ' + (Wp.energy | 0) + ' / ' + Wp.max, CX, y0, 14, '#bfe8ff');
+      list(L.length, m.sel, CX, y0 + 20, 236, 29, 8, function (i, x, y, w) { var P = EV.POWERS.all[L[i]], have = Wp.unlocked[L[i]]; txt(clip(P.name, w - 44, 15), x + 10, y + 5, 15, have ? '#fff6e0' : '#7d82a8'); if (Wp.power === L[i]) txt('★', x + w - 10, y + 5, 15, '#ffe070', 'right'); }, false);
+      var P2 = EV.POWERS.all[L[m.sel]], px = CX + 244, pw = CX + CW - px; if (!P2) return; var have = Wp.unlocked[L[m.sel]];
+      box(px, y0 + 20, pw, 232, 'rgba(0,0,0,.3)', 'rgba(255,220,150,.3)');
+      var yy = para(P2.name, px + 10, y0 + 30, pw - 20, 18, '#bfe8ff', 2); para(EV.keyText(P2.desc || ''), px + 10, yy + 6, pw - 20, 15, '#eef0ff', Math.floor((y0 + 205 - yy) / 20));
+      button(px + 12, y0 + 214, pw - 24, 30, have ? (Wp.power === L[m.sel] ? 'Make stronger' : 'Use this') : 'Learn', function () { press('attack'); });
+    };
+
+    SCREEN.Quests = function (m, L, y0) {
+      var s = S(), k = m.sub % 5;
+      if (!L.length) return void para(k === 3 ? "Bounties are posted on the boards in town. Hunter's Marks: " + (s.marks || 0) : k === 4 ? 'Trades done: ' + (EV.QX ? EV.QX.trades.filter(function (q, i) { return s.flags['trade_' + i]; }).length : 0) + ' of 12' : 'Nothing here right now.', CX + 6, y0 + 10, CW - 12, 18, '#c5cbe8', 4);
+      list(L.length, m.sel, CX, y0, CW, 62, 4, function (i, x, y, w) { var q = L[i]; txt(clip((s.track === q.id ? '◎ ' : '') + q.name, w - 16, 18), x + 10, y + 5, 18, '#ffd96a');
+        var reg = q.step && q.step.region ? '  (' + String(q.step.region).replace(/^\w/, function (c) { return c.toUpperCase(); }) + ')' : ''; para((q.step ? q.step.text : '') + reg, x + 10, y + 26, w - 20, 13, '#eef0ff', 2); }, false);
+    };
+
+    SCREEN.Journal = function (m, L, y0) {
+      if (!L.length) return void txt('Nothing written here yet.', CX + 8, y0 + 10, 18, '#c5cbe8');
+      list(L.length, m.sel, CX, y0, CW, 27, 4, function (i, x, y, w) { txt(clip(L[i], w - 18, 14), x + 8, y + 4, 14, i === m.sel ? '#fff6e0' : '#c5cbe8'); }, false);
+      var y = y0 + 112; box(CX, y, CW, 332 - y, 'rgba(240,222,180,.12)', 'rgba(255,220,150,.3)');
+      para(L[m.sel], CX + 12, y + 9, CW - 24, 16, '#fff2d0', Math.floor((332 - y - 14) / 21));
+    };
+
+    SCREEN.Collections = function (m, L, y0) {
+      var s = S();
+      if (m.sub % 2) { var R = EV.ui.regionLog ? EV.ui.regionLog() : []; if (!R.length) return void para("Light a region's tower to open its log.", CX + 6, y0 + 10, CW, 18, '#c5cbe8');
+        return void R.forEach(function (e, i) { var x = CX + (i % 2) * 233, y = y0 + ((i / 2) | 0) * 29, st = e[1]; row(x, y, 228, 26, false); txt(clip(e[0], 170, 14), x + 8, y + 4, 14, st.pct >= 100 ? '#ffe070' : '#eef0ff'); txt(st.pct + '%', x + 220, y + 4, 14, st.miss ? '#ff9a90' : '#bfe8a0', 'right'); }); }
+      var vis = 6, top = Math.max(0, Math.min(Math.ceil(L.length / 2) - vis, ((m.sel / 2) | 0) - 3)), many = Math.ceil(L.length / 2) > vis, cw = many ? 212 : 229;
+      for (var i = top * 2; i < Math.min(L.length, (top + vis) * 2); i++) { var k = L[i], d = EV.SETS[k], n = EV.sets.n(k), x = CX + (i % 2) * (cw + 4), y = y0 + (((i / 2) | 0) - top) * 33;
+        row(x, y, cw, 30, i === m.sel); txt(clip(d.name, cw - 66, 14), x + 8, y + 5, 14, n >= d.n ? '#ffe070' : '#eef0ff'); txt(n + '/' + d.n, x + cw - 8, y + 5, 14, '#bfe8a0', 'right');
+        cx.fillStyle = '#0c1030'; cx.fillRect(x + 8, y + 23, cw - 16, 3); cx.fillStyle = '#7fd070'; cx.fillRect(x + 8, y + 23, (cw - 16) * Math.min(1, n / d.n), 3); hit(x, y, cw, 33, pick(i)); }
+      if (many) { button(CX + CW - 30, y0, 30, 52, '▲', function () { m.sel = Math.max(0, m.sel - 2 * vis); sfx(); }); button(CX + CW - 30, y0 + vis * 33 - 55, 30, 52, '▼', function () { m.sel = Math.min(L.length - 1, m.sel + 2 * vis); sfx(); }); }
+      var got = L[m.sel] && (s.sets || {})[L[m.sel]];
+      para(got ? 'Found: ' + Object.keys(got).slice(-4).map(function (q) { return got[q] === 1 ? q : got[q]; }).join(', ') : 'Nothing found in this set yet.', CX, y0 + vis * 33 + 6, CW, 14, '#d8c9a0', 2);
+    };
+
+    SCREEN.Bestiary = function (m, L, y0) {
+      var s = S(); if (!L.length) return void para('Fight something and Fennick will write it down.', CX + 6, y0 + 10, CW, 18, '#c5cbe8');
+      list(L.length, m.sel, CX, y0, 262, 31, 8, function (i, x, y, w) { var d = EV.ENEMIES.all[L[i]] || { name: L[i] }; txt(clip(d.name || L[i], w - 54, 15), x + 8, y + 6, 15, '#ffc0b0'); txt('x' + s.best[L[i]].n, x + w - 8, y + 6, 15, '#eef0ff', 'right'); }, false);
+      var id = L[m.sel], d = EV.ENEMIES.all[id], px = CX + 270, pw = CX + CW - px; if (!d) return;
+      box(px, y0, pw, 250, 'rgba(0,0,0,.3)', 'rgba(255,220,150,.3)');
+      var key = EV.HDP.enemyKey && EV.HDP.enemyKey(d), an = key && window.EV_HDANIM && EV_HDANIM[key + '_down'], a = an ? load('an/' + key, an.src) : key ? load('en/' + key, window.EV_HDENEMIES && EV_HDENEMIES[key + '_down']) : null;
+      if (a) { var fw = an ? an.meta.fw : a.width, k = Math.min(3, 110 / a.height, (pw - 30) / fw), f = an ? ((EV.game.t * 6) | 0) % an.meta.n : 0; cx.imageSmoothingEnabled = false; cx.drawImage(a, f * fw, 0, fw, a.height, px + pw / 2 - fw * k / 2, y0 + 126 - a.height * k, fw * k, a.height * k); }
+      else if (d.spr) sprite(EV.assets.S[d.spr] ? d.spr : d.spr + 'd', px + pw / 2, y0 + 70, 100);
+      var weak = Object.keys((s.best[id] || {}).weak || {});
+      var yy = para(d.name || id, px + 10, y0 + 136, pw - 20, 16, '#ffd96a', 2); if (weak.length) yy = para('Weak to: ' + weak.join(', '), px + 10, yy + 2, pw - 20, 14, '#bfe8a0', 2);
+      para(d.weak && d.weak.length ? 'Fennick: "Hates ' + d.weak[0] + ', that one."' : 'Fennick: "Hit it till it stops."', px + 10, yy + 4, pw - 20, 13, '#c5cbe8', 3);
+    };
+
+    var SETNAME = { textSpeed: 1, textSize: 1 };
+    SCREEN.System = function (m, L, y0) {
+      if (m.sub % 2) return controls(m, y0);
+      for (var i = 0; i < 6 && i < L.length; i++) (function (i) { var x = CX, y = y0 + i * 42, inf = EV.save.info(i % 3); row(x, y, 214, 39, i === m.sel); txt(L[i].label, x + 8, y + 3, 16, i < 3 ? '#ffd96a' : '#bfe8ff');
+        txt(clip(inf ? (inf.corrupt ? 'Damaged save' : inf.area + ', ' + inf.hearts + ' hearts') : 'Empty', 200, 12), x + 8, y + 22, 12, '#c5cbe8'); hit(x, y, 214, 42, pick(i)); })(i);
+      var opt = L.slice(6), sel = m.sel - 6;
+      list(opt.length, Math.max(0, sel), CX + 220, y0, CW - 220, 31, 8, function (j, x, y, w) { var p = opt[j].label.split(': '), name = p[0], v = p.slice(1).join(': ');
+        if (name === 'Text speed') v = v === 'on' ? 'Normal' : parseInt(v, 10) / 100 + 'x'; if (name === 'Text size') v = v === 'on' ? '100%' : v;
+        var vw = width(v, 13); txt(clip(name, w - vw - 20, 13), x + 7, y + 7, 13, '#eef0ff'); txt(v, x + w - 7, y + 7, 13, '#ffe070', 'right'); }, false);
+      if (sel < 0) { /* the save column is picked: no option row lit */ }
+      // the list() hits index the options; shift them back to the menu's own numbering
+      for (var h = hits.length - 1; h >= 0 && hits[h]; h--) { var q = hits[h]; if (q[0] === CX + 220 && q[3] === 31) q[4] = pick(6 + Math.round((q[1] - y0) / 31) + Math.max(0, Math.min(opt.length - 8, Math.max(0, sel) - 4)), true); }
+    };
+    function controls(m, y0) {
+      var R = EV.JF.remap.actions.concat(['reset']), mode = I.mode;
+      var NM = { attack: 'Sword / choose', item: 'Use item', item2: 'Second item', roll: 'Roll / back', shield: 'Shield', lock: 'Lock on / next tab', wisp: 'Wisp power', interact: 'Talk / check', context: 'Action', menu: 'Menu', map: 'Map', cycleL: 'Power left', cycleR: 'Power right', reset: 'Reset to defaults' };
+      txt(mode === 'pad' ? 'Controller' : mode === 'touch' ? 'Touch screen' : 'Keyboard', CX, y0, 15, '#bfe8ff');
+      var cs = m.csel || 0, top = Math.max(0, Math.min(R.length - 8, cs - 4));
+      for (var i = top; i < Math.min(R.length, top + 8); i++) (function (i) { var y = y0 + 21 + (i - top) * 29, a = R[i], wait = I.rebinding === a || I.rebindPad === a; row(CX, y, CW - 36, 26, mode !== 'touch' && i === cs); txt(NM[a] || a, CX + 10, y + 5, 15, a === 'reset' ? '#ff9a90' : '#eef0ff');
+        if (a !== 'reset') txt(wait ? 'press now…' : EV.btn(a), CX + CW - 46, y + 5, 15, '#ffe070', 'right'); hit(CX, y, CW - 36, 29, function () { m.csel = i; if (mode !== 'touch') press('attack'); }); })(i);
+      button(CX + CW - 30, y0 + 21, 30, 52, '▲', function () { m.csel = Math.max(0, cs - 6); }); button(CX + CW - 30, y0 + 198, 30, 52, '▼', function () { m.csel = Math.min(R.length - 1, cs + 6); });
+    }
+
+    // ---------- map ----------
+    var REGCOL = { Hearthmoor: '#8fc05a', 'East Road': '#a89a62', 'Royal Road': '#b0a070', Westmeadow: '#7fae55', Thornwood: '#2f6a34', Kingsfoot: '#8a8a9a', Amberfield: '#d0a83c', Mirelake: '#4f7a5a', 'Coral Coast': '#e0c890', 'Sunscorch Dunes': '#d8a850', Frostpeak: '#dfe8f2', Cinderpeak: '#8a3a26', Skyreach: '#a9d6ff', Solmere: '#d8d0b8', 'Sunken Deep': '#2a4a80' };
+    var STAMP = { chest: '▣', cave: '◖', heart: '♥', skull: '☠', star: '★', '?': '?', fish: '≈', bug: '✱', lamp: '♨', X: '✕', arrow: '➤', note: '♪' };
+    var XS = null;
+    SCREEN.Map = function (m, L, y0) {
+      var s = S(), WD = EV.WORLD; if (!WD || !EV.HDUI) return;
+      if (!XS) { XS = {}; ((EV.XPLAN && EV.XPLAN.screens) || []).forEach(function (q) { XS[q.id] = q; }); }
+      var curId = WD.pidOf(s.area) || 'L_5_8';
+      if (!m.cur) { var pp = curId.split('_'); m.cur = [+pp[1], +pp[2]]; }
+      if (!m.world) m.world = curId[0] === 'H' ? 'hollow' : curId[0] === 'D' ? 'deep' : 'light';
+      var world = m.world, pre = world === 'light' ? 'L' : world === 'hollow' ? 'H' : 'D', rows = world === 'deep' ? 2 : 10;
+      var known = {}, seen = 0, total = 0; (WD.plan.screens || []).forEach(function (q) { total++; var v = s.visited[WD.aid(q.id)]; if (v) seen++; if (q.world === world && (v || WD.charted(q))) known[q.region] = true; });
+      // the painted world
+      var im = ui('worldmap_640x360'), X = CX, Y = 43, w = 298, h = 168, k = w / 640;
+      cx.fillStyle = '#c9a24a'; cx.fillRect(X - 2, Y - 2, w + 4, h + 4); if (im) { cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, X, Y, w, h); }
+      if (world !== 'light') { cx.fillStyle = world === 'hollow' ? 'rgba(30,0,50,.5)' : 'rgba(0,20,60,.45)'; cx.fillRect(X, Y, w, h); }
+      var REG = EV.HDUI.REGION, here = EV.HDUI.regionOf && EV.HDUI.regionOf();
+      var hereW = (WD.screens[curId] || {}).world || 'light';
+      Object.keys(REG).forEach(function (r) { if (!known[r]) return; var p = REG[r], x = X + p[0] * k, y = Y + p[1] * k; txt(r, Math.max(X + 40, Math.min(X + w - 40, x)), Math.min(Y + h - 15, y + 7), 11, '#fff4d8', 'center'); });
+      if (here && REG[here] && hereW === world) { var p = REG[here], mx = X + p[0] * k, my = Y + p[1] * k, pu = 3 + Math.sin(EV.game.t * 5) * 1.5; cx.strokeStyle = '#ffe65a'; cx.lineWidth = 2; cx.beginPath(); cx.arc(mx, my, 4 + pu, 0, 7); cx.stroke(); cx.fillStyle = '#e33'; cx.beginPath(); cx.arc(mx, my, 3.5, 0, 7); cx.fill(); }
+      // the screen grid: tap a square to look at it, tap it again to zoom or warp
+      var gx0 = CX, gy0 = 217, cw = 298 / 12, ch = rows > 2 ? 11.6 : 18;
+      (WD.plan.screens || []).forEach(function (q) { if (q.world !== world) return; var p = q.id.split('_'), gx = +p[1], gy = world === 'deep' ? +p[2] - 8 : +p[2], x = gx0 + gx * cw, y = gy0 + gy * ch, v = s.visited[WD.aid(q.id)], c = WD.charted(q), D = WD.screens[q.id] || {};
+        cx.fillStyle = v || c ? REGCOL[q.region] || (world === 'hollow' ? '#6a4a7a' : '#666') : '#262a48'; cx.fillRect(x, y, cw - 1, ch - 1); if (!v && c) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(x, y, cw - 1, ch - 1); }
+        if (v || c) { var mk = []; if ((D.dungeon || []).length) mk.push('#ff4a3a'); if ((D.towers || []).length) mk.push(s.map['tw_' + q.id] ? '#ffd040' : '#fff'); if ((D.warps || []).length) mk.push(s.flags['ws_' + q.id] ? '#40e0ff' : '#667'); mk.forEach(function (col, i) { cx.fillStyle = '#000'; cx.fillRect(x + 1 + i * 6, y + ch - 7, 6, 6); cx.fillStyle = col; cx.fillRect(x + 2 + i * 6, y + ch - 6, 4, 4); }); }
+        var ps = (s.pstamps || {})[q.id]; if (ps) txt(STAMP[ps] || '?', x + cw / 2, y - 1, 11, '#fff', 'center');
+        if (q.id === curId) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x + cw / 2, y + ch / 2, 4.5, 0, 7); cx.fill(); cx.fillStyle = '#e33'; cx.beginPath(); cx.arc(x + cw / 2, y + ch / 2, 3, 0, 7); cx.fill(); }
+        if (m.cur && gx === m.cur[0] && +p[2] === m.cur[1]) { cx.strokeStyle = '#8ff'; cx.lineWidth = 2; cx.strokeRect(x - .5, y - .5, cw, ch); }
+        hit(x, y, cw, ch, function () { if (m.cur[0] === gx && m.cur[1] === +p[2]) press('attack'); else { m.cur = [gx, +p[2]]; m.zoom = null; sfx(); } }); });
+      // right column: the looked-at screen, then world / stamp / warp
+      var px = CX + 306, pw = CX + CW - px, id = m.zoom || (m.cur && pre + '_' + m.cur.join('_')), q = (WD.plan.screens || []).filter(function (o) { return o.id === id; })[0], y = 43;
+      y = para(world === 'light' ? 'Aldmere' : world === 'hollow' ? 'The Hollow' : 'The Sunken Deep', px, y, pw, 16, '#ffd96a', 1);
+      if (q) { var v = s.visited[WD.aid(id)], c = WD.charted(q), D = WD.screens[id] || {}, info = XS[id];
+        y = para(v || c ? q.region : 'Unexplored', px, y + 1, pw, 15, '#fff6e0', 2);
+        var tags = []; if (v || c) { if ((D.dungeon || []).length) tags.push('dungeon'); if ((D.towers || []).length) tags.push('tower'); if ((D.warps || []).length) tags.push('waystone'); }
+        if (tags.length) y = para(tags.join(', '), px, y, pw, 12, '#9fe0ff', 1);
+        var lines = v && info ? info.pois.slice(0, 4).map(function (t, i) { return (EV.sets.has('poi', id + '_' + i) ? '✓ ' : '· ') + t.replace(/^poi_[a-z_]+:\s*/, '').replace(/\s*\([^)]*\)/g, ''); }) : [c ? 'Charted from a tower.' : 'Light a tower nearby to chart it.'];
+        if (v && info) lines.push(info.caves.filter(function (o) { return EV.sets.has('cave', o.id); }).length + ' of ' + info.caves.length + ' caves found');
+        lines.forEach(function (l) { if (y < 190) y = para(l, px, y + 1, pw, 12, '#e8e0d0', Math.min(2, Math.floor((216 - y) / 16))); }); }
+      button(px, 218, pw, 30, 'Other world', function () { press('wisp'); }, { size: 14 });
+      button(px, 253, pw, 30, 'Stamp it', function () { press('item'); }, { size: 14 });
+      button(px, 288, pw, 30, 'Zoom / warp', function () { press('attack'); }, { size: 14 });
+      var cnt = EV.soul && EV.soul.count ? EV.soul.count() : { towers: 0 }, marks = EV.mapMarks ? EV.mapMarks() : [];
+      txt(marks.length ? clip('Marked: ' + marks.join(', '), 298, 11) : 'Explored ' + seen + ' of ' + total + '    Towers ' + cnt.towers + ' of 24', CX, 321, 12, '#d8c9a0');
+    };
+
+    // Album is two columns wide: up/down move a row, not the menu's six
+    var mu = U.menuUpdate; U.menuUpdate = function () { var m = U.menu, P = I.pressed;
+      if (m && on() && (U.TABS || [])[m.tab] === 'Collections' && (P.up || P.down || P.left || P.right)) { var n = (U.menuList() || []).length; m.sel = EV.util.clamp(m.sel + (P.down ? 2 : P.up ? -2 : P.right ? 1 : -1), 0, Math.max(0, n - 1)); return; }
+      return mu.apply(this, arguments); };
+
+    // ---------- dialogue and choices ----------
+    var BX = 14, BW = 612, BH = 112, BY = 360 - BH - 7;
+    function size() { return 21 * Math.min(1.18, U.tsz ? U.tsz() : 1); }
+    function textWidth(L) { return BW - 48 - (L.icon ? 56 : 0); }
+    U.paginate = function (lines) { var out = [], sz = size(), per = Math.max(2, Math.floor((BH - 26) / Math.round(sz * 1.3)));
+      lines.forEach(function (L) { if (!L || typeof L.text !== 'string') return void out.push(L); var ws = wrap(L.text, textWidth(L), sz); if (ws.length <= per) return void out.push(L); for (var i = 0; i < ws.length; i += per) out.push(Object.assign({}, L, { text: ws.slice(i, i + per).join(' ') })); });
+      return out; };
+    function face(L) {
+      var P = EV.HDP, n = P.hdcPortrait && P.hdcPortrait(L), a = n && window.EV_HDCHARS && load('pc/' + n, EV_HDCHARS[n]); if (a) return a;
+      var M = P.HDPORTRAIT; if (M && L.name) for (var i = 0; i < M.length; i++) if (M[i][0].test(L.name)) { var b = load('pt/' + M[i][1], window.EV_HDPORT && EV_HDPORT[M[i][1]]); if (b) return b; }
+      return null;
+    }
+    function say(d) {
+      var L = d.lines[d.i]; if (!L) return;
+      var a = face(L), legacy = !a && L.portrait && EV.assets.has(L.portrait) ? L.portrait : null, F = 96, fx = BX + 6, fy = BY - F - 2;
+      win(BX, BY, BW, BH);
+      if (a || legacy) { box(fx - 3, fy - 3, F + 6, F + 6, '#232c5e', '#e8bc5a', 6); if (a) { cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(a, fx, fy, F, F); } else sprite(legacy, fx + F / 2, fy + F / 2, F - 10); }
+      if (L.name) { var nx = a || legacy ? fx + F + 12 : BX + 14, nw = Math.max(110, width(L.name, 19) + 30); button(nx, BY - 30, nw, 30, L.name, null, { a: '#fff0a8', b: '#e8ac34', edge: '#fff6d0', ink: '#5a1808', size: 19 }); }
+      var x = BX + 24; if (L.icon) { sprite(L.icon, x + 20, BY + BH / 2, 44); x += 56; }
+      var sz = size(), lh = Math.round(sz * 1.3), left = d.ch | 0;
+      wrap(L.text, textWidth(L), sz).forEach(function (l, i) { if (left <= 0) return; txt(l.slice(0, left), x, BY + 17 + i * lh, sz, '#fff8e8'); left -= l.length + 1; });
+      if (d.ch >= L.text.length) txt('▼', BX + BW - 34, BY + BH - 30 + Math.sin(EV.game.t * 6) * 2, 19, '#ffd96a');
+    }
+    function choose(c, d) {
+      if (!d && c.prompt) { win(BX, BY, BW, BH); para(c.prompt, BX + 24, BY + 17, BW - 48, size(), '#fff8e8', 3); }
+      var sz = 19, rh = 38, w = Math.min(600, Math.max(240, c.opts.reduce(function (a, o) { return Math.max(a, width(o, sz)); }, 0) + 70)), h = c.opts.length * rh + 16, x = 626 - w, y = Math.max(6, (d || c.prompt ? BY - 4 : 352) - h);
+      win(x, y, w, h);
+      c.opts.forEach(function (o, i) { var ry = y + 9 + i * rh; row(x + 9, ry, w - 18, rh - 4, i === c.sel); txt((i === c.sel ? '▶ ' : '') + clip(o, w - 60, sz), x + 22, ry + 6, sz, i === c.sel ? '#ffe070' : '#eef0ff'); hit(x + 9, ry, w - 18, rh, function () { c.sel = i; press('attack'); }); });
+    }
+
+    // ---------- title ----------
+    function title(sel) {
+      cx.fillStyle = 'rgba(8,6,20,.28)'; cx.fillRect(0, 0, 640, 196);
+      flag(true); txt('EMBERVEIL', 320, 12 + Math.sin(EV.game.t) * 2, 58, '#ffd98a', 'center');
+      for (var i = 0; i < 3; i++) (function (i) { var inf = EV.save.info(i), y = 80 + i * 38, label = 'Slot ' + (i + 1) + ':  ' + (inf ? (inf.corrupt ? 'Damaged save' : inf.area + ', ' + inf.hearts + ' hearts') : 'New Journey');
+        button(160, y, 320, 33, clip(label, 300, 18), null, i === sel ? { a: '#fff0a8', b: '#f0b83c', edge: '#fff', ink: '#5a1808', size: 18 } : { a: '#3a447e', b: '#1d2350', edge: '#8792d0', ink: '#eef0ff', size: 18 });
+        hit(160, y - 2, 320, 37, function () { EV.game.sel = i; press('attack'); }); })(i);
+      txt(touch() ? 'Tap a journey to begin' : 'Press ' + EV.btn('attack') + ' to begin', 320, 334, 17, '#fff0d0', 'center');
+    }
+
+    // ---------- show / hide and hook up ----------
+    var showing = false, menuOpen = false;
+    function begin() { if (!showing) { ov.style.display = 'block'; showing = true; } if (ov.style.width !== cv.style.width) ov.style.width = cv.style.width; if (ov.style.height !== cv.style.height) ov.style.height = cv.style.height; cx.setTransform(2, 0, 0, 2, 0, 0); cx.clearRect(0, 0, 640, 360); hits = []; }
+    function hide() { if (showing) { ov.style.display = 'none'; showing = false; hits = []; } flag(false); document.body.classList.remove('ev-big-dlg'); }
+    function flag(v) { if (v !== menuOpen) { menuOpen = v; document.body.classList.toggle('ev-big-menu', v); } }
+
+    var ur = U.render; U.render = function () {
+      var still = EV.HDUI && EV.HDUI.still;
+      if (!on() || still || !(U.dlg || U.choice || U.menu)) { hide(); return ur.apply(this, arguments); }
+      var d = U.dlg, c = U.choice, m = U.menu; U.dlg = U.choice = U.menu = null;
+      try { ur.apply(this, arguments); } finally { U.dlg = d; U.choice = c; U.menu = m; }
+      begin(); flag(!!m); document.body.classList.toggle('ev-big-dlg', !m && !!(d || c));
+      try { if (m) menu(m); else { if (d) say(d); if (c) choose(c, d); } } catch (e) { console.warn('big ui', e); }
+    };
+    var ut = U.title; U.title = function (sel) {
+      if (!on()) return ut.apply(this, arguments);
+      var tx = G.text, fr = G.frame; G.text = G.frame = function () {};
+      try { ut.apply(this, arguments); } finally { G.text = tx; G.frame = fr; }
+      begin(); title(sel);
+    };
+
+    // ---------- taps ----------
+    function owns() { return showing && (EV.game.mode === 'title' || !!(EV.ui.menu || EV.ui.choice)); }
+    function tap(px, py) { var r = ov.getBoundingClientRect(); if (!r.width) return false; var x = (px - r.left) / r.width * 640, y = (py - r.top) / r.height * 360;
+      for (var i = hits.length - 1; i >= 0; i--) { var q = hits[i]; if (x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3]) { if (EV.audio && EV.audio.unlock) EV.audio.unlock(); q[4](); return true; } }
+      if (EV.game.mode === 'title') { if (EV.audio && EV.audio.unlock) EV.audio.unlock(); press('attack'); return true; }
+      return false; }
+    var start = {};
+    window.addEventListener('touchstart', function (e) { var own = owns(); for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; if (own) start[t.identifier] = { x: t.clientX, y: t.clientY, at: Date.now() }; else delete start[t.identifier]; } }, true);
+    window.addEventListener('touchend', function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i], s = start[t.identifier]; delete start[t.identifier]; if (s && owns() && Date.now() - s.at <= 600 && Math.abs(t.clientX - s.x) <= 18 && Math.abs(t.clientY - s.y) <= 18) tap(t.clientX, t.clientY); } }, true);
+    window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0 && owns()) tap(e.clientX, e.clientY); }, true);
+    EV.bigui = { owns: owns, tap: tap, hits: function () { return hits.slice(); } };
+  }
+})();
+
+// A save made while Kael was wedged in a wall (the old closed-exit push) must not load him back into it: after any
+// area entry, if his feet are inside something solid, move him to the nearest clear spot.
+(function () {
+  var enter = EV.game.enterArea;
+  EV.game.enterArea = function () {
+    var r = enter.apply(this, arguments), p = EV.world.player, M = EV.map;
+    if (p && M.boxBlocked(p.x, p.y, 5, 3)) {
+      for (var d = 2; d <= 48; d += 2) for (var a = 0; a < 16; a++) {
+        var x = p.x + Math.cos(a * Math.PI / 8) * d, y = p.y + Math.sin(a * Math.PI / 8) * d;
+        if (!M.boxBlocked(x, y, 5, 3)) { p.x = x; p.y = y; return r; }
+      }
+    }
+    return r;
+  };
+})();
+
+// Town placements: chests sat in the road, Hazel stood inside her dog, Hob inside a flower bed.
+(function () {
+  var N = EV.NPCS;
+  N.get('bramble').at = [22.3, 12.3]; N.get('hob').at = [10.5, 9];
+  (EV.AREAS.all.hearthmoor.objects || []).forEach(function (o) {
+    if (o.flag === 'chest_bow') { o.x = 11; o.y = 7; }
+    if (o.flag === 'chest_arrows') { o.x = 13; o.y = 6; }
+  });
+})();
+
+// The small top-left buttons sat on the hearts and coins: move them out into the black bar beside the picture.
+(function () {
+  function place() {
+    var cv = document.getElementById('cv'), L = document.getElementById('tL'); if (!cv || !L) return;
+    var r = cv.getBoundingClientRect(), lr = L.getBoundingClientRect(), bar = r.left;
+    ['b8', 'b9', 'b10'].forEach(function (c) {
+      var b = L.querySelector('.' + c); if (!b) return;
+      if (bar >= 56) b.style.setProperty('left', Math.round(Math.max(4, Math.min(bar - 50, 36)) - lr.left) + 'px', 'important');
+      else b.style.removeProperty('left');
+    });
+  }
+  addEventListener('resize', function () { setTimeout(place, 60); });
+  [200, 700, 1600, 3000].forEach(function (t) { setTimeout(place, t); });
 })();
 
 
