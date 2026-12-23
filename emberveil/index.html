@@ -2949,10 +2949,18 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var C = window.EV_HDCARDS && EV_HDCARDS[p.id]; if (!C) return null; var c = C.card, cols = c.canvas[0] / T, rows = c.canvas[1] / T, by = p.ty + 2 - rows;
     return { x: p.tx + c.door_tile[0], y: by + (c.exit_row != null ? c.exit_row : c.door_tile[1]), rect: [p.tx, by, cols, rows], to: interiorOf(p.id) };
   };
+  // cliffs that a bigger building would cut in half: [x0, y0, x1, y1, level, kind] applied after the flatten
+  P.LEVELFIX = { L_6_2: [[10, 12, 35, 19, 1, 'f'], [2, 4, 16, 8, 1, 'f']],   // bakery and barracks sat on the terraces' stairs: both go level
+    L_4_1: [[23, 9, 31, 13, 1, 'f']],                              // the inn took the little terrace's stair
+    L_2_2: [[34, 12, 39, 14, 2, 'f'], [34, 15, 36, 16, 1, 'F']] };   // the lodge's raised ground carries on east, with a two-row face
+  function setK(E, x, y, k) { if (!E.K[y]) return; if (typeof E.K[y] === 'string') E.K[y] = E.K[y].slice(0, x) + k + E.K[y].slice(x + 1); else E.K[y][x] = k; }
   function flatten(A) {
     var E = A && A.elev, L = A && P.PLACE[A.id]; if (!E || !L || A._hdflat) return; A._hdflat = 1;
     L.forEach(function (p) { if (p.k !== 'building') return; var d = P.doorOf(p, A.id); if (!d) return; var r = d.rect, fy = Math.min(E.h - 1, d.y + 1), lv = E.lvl[fy][Math.max(0, Math.min(E.w - 1, d.x))];
-      for (var y = Math.max(0, r[1]); y < Math.min(E.h, r[1] + r[3]); y++) for (var x = Math.max(0, r[0]); x < Math.min(E.w, r[0] + r[2]); x++) { E.lvl[y][x] = lv; if (E.K[y]) { if (typeof E.K[y] === 'string') E.K[y] = E.K[y].slice(0, x) + 'f' + E.K[y].slice(x + 1); else E.K[y][x] = 'f'; } } });
+      for (var y = Math.max(0, r[1]); y < Math.min(E.h, r[1] + r[3]); y++) for (var x = Math.max(0, r[0]); x < Math.min(E.w, r[0] + r[2]); x++) {
+        if (E.K[y] && E.K[y][x] === 'F' && E.lvl[y][x] === lv) continue;       // a face of higher ground stays a face
+        E.lvl[y][x] = lv; setK(E, x, y, 'f'); } });
+    (P.LEVELFIX[A.id] || []).forEach(function (q) { for (var y = q[1]; y <= q[3] && y < E.h; y++) for (var x = q[0]; x <= q[2] && x < E.w; x++) { E.lvl[y][x] = q[4]; setK(E, x, y, q[5]); } });
     if (EV.look && EV.look.drop) EV.look.drop(A.id); if (EV.map.area === A) EV.map.ov = null;
   }
   // ---- HD-only rooms (same 12x9 shell as Kael's home / Orla's shop) ----
@@ -3873,8 +3881,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     L_5_4: { b: [['sol_townhouse', 1, 8, 'house', 'A Plaza Townhouse'], ['sol_tavern', 22, 8, 'tavern', 'The Gilded Lantern'],
       ['sol_fish_market', 0, 23, 'market', 'Solmere Fish Market'], ['sol_townhouse', 22, 23, null, null, 'house_1428']],
       move: [['birch@3.9', 1.9, 11.6], ['birch@10.1', 12, 9.8]] },
-    L_5_3: { b: [['sol_harbour_hall', 1, 9, 'hall', 'The Royal Library'], ['sol_townhouse', 8, 23, 'house', 'A Castle Row House'], ['sol_townhouse', 28, 23, 'house', 'A Castle Row House']] },
-    L_6_3: { b: [['sol_townhouse', 1, 8, 'house', 'The Sexton\'s House'], ['sol_townhouse', 22, 8, 'house', 'The Bishop\'s Lodging'], ['sol_fish_market', 23, 23, 'market', 'The Chapel Market']] },
+    L_5_3: { b: [['sol_harbour_hall', 1, 9, 'hall', 'The Royal Library'], ['sol_townhouse', 1, 23, 'house', 'A Castle Row House'], ['sol_townhouse', 28, 23, 'house', 'A Castle Row House']] },
+    L_6_3: { b: [['sol_townhouse', 1, 8, 'house', 'The Sexton\'s House'], ['sol_townhouse', 19, 8, 'house', 'The Bishop\'s Lodging'], ['sol_fish_market', 23, 23, 'market', 'The Chapel Market']] },
     // the castle gate holds the north-east corner, so the Card Players' House sits south-west and the market stalls move up beside the card table
     L_6_4: { b: [['sol_townhouse', 1, 8, 'house', 'An Arena Row House'], ['sol_townhouse', 0, 23, 'house', 'The Card Players\' House'], ['sol_townhouse', 12, 23, 'house', 'An Arena Row House'],
       ['sol_tavern', 23, 23, 'tavern', 'The Ember Cup Tavern']], kill: /^tavern$/,
@@ -4338,7 +4346,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       props: [['hd17n_king_statue', 20.5, 10.9, 10, 5], ['hd17n_guard_post', 37.2, 10.6, 14, 6], ['hd17n_royal_banner', 1.5, 9.4, 4, 3], ['hd17n_royal_banner', 10.6, 9.4, 4, 3],
         ['hd17g_stall_red', 22.5, 17.6, 18, 6], ['hd17g_stall_blue', 26.5, 17.6, 18, 6], ['hd17n_crates', 24.5, 18.2, 8, 4], ['hd17n_notice_board', 8.4, 18.4, 12, 4],
         ['hd17g_street_lamp', 11.6, 10.2, 3, 3, 'lamp'], ['hd17g_street_lamp', 30.5, 10.2, 3, 3, 'lamp'], ['hd17g_street_lamp', 19.8, 20.4, 3, 3, 'lamp'], ['hd17n_planter_long', 31.5, 9.1, 12, 4]] },
-    L_7_2: { b: [B('kf_barracks', 8, 17, 'hd_kf_barracks'), B('kf_townhouse', 23, 10, 'hd_kf_shop')],
+    L_7_2: { b: [B('kf_barracks', 8, 17, 'hd_kf_barracks'), B('kf_townhouse', 25, 10, 'hd_kf_shop')],
       kill: /^(barn|ruins|tent|stall\w*)$/,
       props: [['hd17n_guard_post', 25.2, 20.6, 14, 6], ['hd17n_royal_banner', 19.4, 18.9, 4, 3], ['hd17n_sack_barrels', 19.6, 17.4, 9, 5], ['hd17n_hay_cart', 33.5, 15.6, 14, 6],
         ['hd17g_street_lamp', 22.5, 11.2, 3, 3, 'lamp'], ['hd17g_street_lamp', 6.8, 18.6, 3, 3, 'lamp'], ['hd17n_planter_round', 34.5, 11.2, 6, 4]] },
@@ -4649,7 +4657,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       kill: /^(forge|stall\w*|house\w*)$/,
       props: [[C + 'forge_chimney', 23.6, 14.6, 6, 4], [C + 'anvil', 18.0, 17.4, 8, 3], [C + 'ore_cart', 13.5, 16.8, 9, 4], [C + 'brazier', 21.2, 18.0, 4, 3, 'lamp'], [C + 'brazier', 36.6, 19.0, 4, 3, 'lamp'],
         [C + 'anvil', 29.6, 18.6, 8, 3], [C + 'iron_fence', 34.0, 8.6, 10, 3], [C + 'fire_crystal', 26.0, 10.4, 5, 3]] },
-    L_4_1: { b: [B('hm_cottage_a', 2, 6, 'hd_sr_house'), B('hm_cottage_a', 28, 13, 'hd_sr_shop'), B('hm_inn', 8, 15, 'hd_sr_inn')],
+    L_4_1: { b: [B('hm_cottage_a', 2, 6, 'hd_sr_house'), B('hm_cottage_a', 31, 13, 'hd_sr_shop'), B('hm_inn', 8, 15, 'hd_sr_inn')],
       kill: /^(house\w*|tavern|stall\w*)$/,
       props: [[K + 'windmill', 24.0, 5.0, 20, 6], [K + 'wind_shrine', 7.0, 12.8, 9, 5], [K + 'bell_arch', 29.0, 21.0, 12, 4], [K + 'kite_pole', 27.5, 12.6, 3, 3], [K + 'sky_lantern', 12.0, 17.4, 3, 3, 'lamp'],
         [K + 'sky_lantern', 26.5, 18.4, 3, 3, 'lamp'], [K + 'wind_chime', 11.8, 4.4, 0, 0], [K + 'marble_column', 31.0, 19.2, 4, 3]] }
