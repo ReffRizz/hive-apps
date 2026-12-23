@@ -35,8 +35,8 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 <script src="art_atlas.js?v=3ea7435e" onerror="evFail()"></script><script>evLoad(0)</script>
 <script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
 <script src="art_hdart_1.js?v=3a448961" onerror="evFail()"></script><script>evLoad(30)</script>
-<script src="art_hdart_2.js?v=7bd6685b" onerror="evFail()"></script><script>evLoad(35)</script>
-<script src="art_hdart_3.js?v=5441ac45" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdart_2.js?v=b5184166" onerror="evFail()"></script><script>evLoad(35)</script>
+<script src="art_hdart_3.js?v=3902c10e" onerror="evFail()"></script><script>evLoad(45)</script>
 <script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
 <script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(49)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
@@ -368,7 +368,7 @@ EV.audio = (function () {
   };
   // Stinger: short phrase on top of music [[t,midi,dur,inst]]
   A.stinger = function (notes) { if (!A.ctx || A.ctx.state !== 'running') return; var t = A.ctx.currentTime + 0.02; notes.forEach(function (n) { A.instruments[n[3] || 'harp'](A.ctx, A.musicBus, t + n[0], n[1], n[2], 1.2); }); };
-  A.STING = { chest: [[0, 67, .15], [.15, 71, .15], [.3, 74, .15], [.45, 79, .6, 'horn']], secret: [[0, 79, .12], [.12, 78, .12], [.24, 75, .12], [.36, 69, .12], [.48, 68, .12], [.6, 76, .12], [.72, 80, .12], [.84, 84, .5]], item: [[0, 72, .2, 'horn'], [.2, 76, .2, 'horn'], [.4, 79, .7, 'horn']] };
+  A.STING = { chest: [[0, 67, .15], [.15, 71, .15], [.3, 74, .15], [.45, 79, .6, 'horn']], secret: [[0, 81, .12], [.09, 76, .12], [.18, 83, .16], [.36, 90, .5]], item: [[0, 78, .15], [.15, 74, .15], [.3, 81, .25], [.58, 83, .7]] };
   // SFX: tiny synthesized one-shots
   A.sfx = function (name) {
     if (!A.ctx || A.ctx.state !== 'running') return; var c = A.ctx, t = c.currentTime, g = c.createGain(); g.connect(A.sfxBus); // never queue on a stopped clock
@@ -3614,6 +3614,10 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (e.y < 24) cx.drawImage(im, Math.round(x - im.width / 2), Math.round(-cam.y));
     else if (e.y > M.h * 16 - 24) { cx.save(); cx.translate(Math.round(x), Math.round(M.h * 32 - cam.y)); cx.scale(1, -.5); cx.drawImage(im, -im.width / 2, 0); cx.restore(); }
     else { cx.save(); cx.translate(Math.round(e.x < 24 ? -cam.x : M.w * 32 - cam.x), Math.round(y)); cx.rotate(e.x < 24 ? -Math.PI / 2 : Math.PI / 2); cx.scale(1, .5); cx.drawImage(im, -im.width / 2, 0); cx.restore(); } }); return true; }
+  // a locked door shows its keyhole: brass shield for a small key, horned plate for the Big Key, set in the middle of the seal
+  function keyhole(e, alpha, big) { var im = art(big ? 'hdp_lock_big' : 'hdp_lock_small'); if (!im) return; native(function (cx, cam) { var M = EV.map, x = e.x * 2 - cam.x, y = e.y * 2 - cam.y;
+    if (e.y < 24) y = 36 - cam.y; else if (e.y > M.h * 16 - 24) y = M.h * 32 - cam.y - 18; else x = e.x < 24 ? 18 - cam.x : M.w * 32 - 18 - cam.x;
+    cx.globalAlpha = Math.max(0, Math.min(1, alpha)); cx.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); }); }
   // HD art from the other bundles (npcs / props / interior kit / menu icons)
   function art(n) { var k = 'x/' + n, a = ims[k]; if (!a) { var h = window.EV_HDART && EV_HDART[n], src = h && h.src || window.EV_HDINT && EV_HDINT[n] || window.EV_HDUI && EV_HDUI[n]; if (!src) return null; a = ims[k] = new Image(); a.src = src; } return a.complete && a.naturalWidth ? a : null; }
   // temple Veilkeeper: the white-robed sage sheet (frame 0, facing down) drawn pale and see-through until it has its own sheet
@@ -3633,7 +3637,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     block: function (e, s, st, od) { var im = img(s, 'block'); if (!im) return od(); at(im, e.x, e.y + 8); },
     plate: function (e, s, st, od) { var on = e.on || st.latch && EV.state.flags[st.flag], im = on ? img(s, 'plate_down') : img(s, 'plate_up'); if (!im) im = img(s, 'plate_up'); if (!im) return od();
       native(function (cx, cam) { var y = on && !img(s, 'plate_down') ? 2 : 0; if (y) cx.filter = 'brightness(.7)'; cx.drawImage(im, Math.round(e.x * 2 - cam.x - im.width / 2), Math.round(e.y * 2 - cam.y - im.height / 2 + y)); cx.filter = 'none'; }); },
-    lock: function (e, s, st, od) { if (!e.solid && !(e.openT > 0)) return; if (!sealed(e, s, e.solid ? 1 : e.openT * 2)) od(); },
+    lock: function (e, s, st, od) { if (!e.solid && !(e.openT > 0)) return; var al = e.solid ? 1 : e.openT * 2; if (!sealed(e, s, al)) return od(); keyhole(e, al, st.big); },
     gate: function (e, s, st, od) { if (e.open) return; if (!sealed(e, s, 1)) od(); },
     torch: function (e, s, st, od) { if (s === 'cinder') { var bz = img(s, 'brazier_lit'); if (!bz) return od(); return native(function (cx, cam) { if (!e.lit) cx.filter = 'grayscale(1) brightness(.5)'; cx.drawImage(bz, Math.round(e.x * 2 - cam.x - bz.width / 2), Math.round((e.y + e.hh + 1) * 2 - cam.y - bz.height)); cx.filter = 'none'; }); } var im = s === 'cinder' ? img(s, 'brazier_lit') : img(s, e.lit ? 'torch_lit' : (s === 'mire' ? 'torch_stand' : 'torch_unlit')); if (!im) return od(); at(im, e.x, e.y + e.hh + 1); },
     prop: function (e, s, st, od) { var p = st.p || e.p;
