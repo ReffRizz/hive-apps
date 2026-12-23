@@ -6046,7 +6046,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
 
   // ---------- named NPCs (64x64 cells, facings d,u,l,r, feet on row 62) ----------
   var WHO = {
-    marigold: 'marigold qg_q58 np_H_5_8_0', hazel: 'hazel', hob: 'hob qg_q02 qg_q42 qg_q63', posy: 'np_L_5_4_3', brock: 'builder np_L_4_8_0 qg_q06 qg_q62 np_H_4_8_0',
+    hazel: 'hazel', hob: 'hob qg_q02 qg_q42 qg_q63', posy: 'np_L_5_4_3', brock: 'builder np_L_4_8_0 qg_q06 qg_q62 np_H_4_8_0',
     lark: 'np_L_4_7_0 qg_q14 qg_q60 tr_7', sten: 'sten np_L_5_4_0 tr_8', tobin: 'np_L_5_4_2', pell: 'np_L_5_4_1 qg_q23 qg_q33 qg_q37 qg_q47', curator: 'np_L_5_4_5',
     bountyclerk: 'np_L_5_4_4 qg_q56', arenamaster: 'np_L_6_4_0 arena_master', odo: 'np_L_5_7_0 qg_q52', dunmore: 'np_L_5_5_0 qg_q38 qg_q72 tr_11',
     'kip kettle': 'qg_q25', wendel: 'qg_q08 qg_q66 tr_4', bettany: 'qg_q04 qg_q70', salt: 'np_L_2_5_1 qg_q15', saltreed: 'qg_q27', fishwife: 'np_L_2_4_0 qg_q16',
@@ -17614,6 +17614,10 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
   addEventListener('resize', function () { setTimeout(place, 60); });
   [200, 700, 1600, 3000].forEach(function (t) { setTimeout(place, t); });
 })();
+
+// Guard Hollis is drawn as a young guard in a helmet, but the only portrait filed under his name is a bald old man:
+// no portrait is better than the wrong person until a matching one is painted.
+(function () { var has = EV.assets.has; EV.assets.has = function (n) { return /^p_hollis/.test(n) ? false : has.apply(this, arguments); }; })();
 
 
 EV.boot();</script></body></html>
