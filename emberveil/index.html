@@ -37,8 +37,8 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 <script src="art_hdart_1.js?v=3a448961" onerror="evFail()"></script><script>evLoad(30)</script>
 <script src="art_hdart_2.js?v=b5184166" onerror="evFail()"></script><script>evLoad(35)</script>
 <script src="art_hdart_3.js?v=3902c10e" onerror="evFail()"></script><script>evLoad(44)</script>
-<script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
-<script src="art_hdanim.js?v=e5394894" onerror="evFail()"></script><script>evLoad(46)</script>
+<script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdanim.js?v=3de35174" onerror="evFail()"></script><script>evLoad(46)</script>
 <script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(50)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
 <script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(55)</script>
@@ -48,7 +48,7 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 <script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(63)</script>
 <script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(67)</script>
 <script src="art_hdworld_2.js?v=b70cd23d" onerror="evFail()"></script><script>evLoad(68)</script>
-<script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(71)</script>
+<script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(72)</script>
 <script src="art_hdport.js?v=1e9826c2" onerror="evFail()"></script><script>evLoad(72)</script>
 <script src="art_hdui.js?v=31057885" onerror="evFail()"></script><script>evLoad(78)</script>
 <script src="art_hdcards.js?v=7b1af725" onerror="evFail()"></script><script>evLoad(86)</script>
@@ -2982,7 +2982,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     [/sorceress/, 'sorceress'], [/frozen ghost/, 'frozenghost'], [/armadillo/, 'armadillo'], [/\bmole\b/, 'mole'], [/turret/, 'turret'], [/grab hand|shadow hand/, 'shadowhand'],
     [/mirror creature/, 'mirror'], [/storm cloud/, 'stormcloud'], [/\bwisp\b/, 'wisp'], [/crab queen/, 'giantcrab'], [/urchin/, 'urchin'], [/ink creature/, 'octosquid'], [/shadow wolf/, 'shadowwolf'], [/wraith|reaper|swamp ghoul/, 'wraith'],
     [/hollow knight|dark guard|dark knight/, 'darkknight'], [/drowned knight/, 'livingarmor'], [/axe knight|orc flail/, 'rogueknight'], [/shadow archer/, 'crossbow'],
-    [/thorn goblin/, 'thorngoblin'], [/goblin spearman/, 'bandit'], [/goblin/, 'goblinarcher'], [/skeleton/, 'pirateskel'], [/mushroom|bush creature|rot treant|\bplant\b/, 'thorncreeper'],
+    [/thorn goblin/, 'thorngoblin'], [/boar knight/, 'boarknight'], [/goblin spearman/, 'bandit'], [/goblin/, 'goblinarcher'], [/skeleton/, 'pirateskel'], [/mushroom|bush creature|rot treant|\bplant\b/, 'thorncreeper'],
     [/\beye\b/, 'voideye'], [/wasp|\bbee\b/, 'wasp'], [/barnacle golem|mire walker/, 'mossgolem'],
     [/volt slime/, 'voltslime'], [/jellyfish/, 'tideslime'], [/(frost|ice) slime/, 'frostslime'], [/slime/, 'slime'], [/bubble frog/, 'bubblefrog'], [/toad/, 'toad'],
     [/crab/, 'crab'], [/crocodile/, 'croc'], [/shark|eel|urchin/, 'snapper'], [/strider/, 'strider'], [/root crawler|ink creature/, 'spider'], [/ice imp/, 'iceimp'], [/lava imp/, 'lavaimp'],
@@ -3032,7 +3032,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       var bob = !an ? (((e.t + e.seed * 3) * 4 | 0) % 2 ? -1 : 0) : (!e._moving && !HOP[key] && !FLY[key] && ((e.t + e.seed * 3) * 1.6 | 0) % 2 ? -1 : 0);
       var sh = tele ? Math.round(Math.sin(e.st * 60)) : 0, flip = e.dir === 'l', sq = tele && an ? 1 + .07 * Math.sin(Math.min(1, e.st * 3) * 1.57) : 1; // wind-up: it gathers itself before it strikes
       native(function (cx, cam) {
-        var x = Math.round(e.x * 2 - cam.x) + sh, y = Math.round((e.y - e.z) * 2 - cam.y), sw = an ? Math.min(w, FLY[key] ? 34 : 40) : w;
+        var x = Math.round(e.x * 2 - cam.x) + sh, y = Math.round((e.y - e.z) * 2 - cam.y), sw = an ? Math.min(w, FLY[key] ? 34 : fh > 52 ? 70 : 40) : w;
         cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, Math.round(e.y * 2 - cam.y), Math.max(6, sw * 0.38), Math.max(3, sw * 0.13), 0, 0, 6.29); cx.fill();
         cx.save(); cx.translate(x, y + bob); if (flip) cx.scale(-1, 1); if (sq !== 1) cx.scale(sq, 2 - sq);
         cx.drawImage(im, f * fw, 0, fw, fh, -(w >> 1), -h + 2, w, h);
@@ -4840,7 +4840,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   var W = EV.world, T = 16;
   var KITS = {
     oak: { tree: ['tr_oak_a', 'tr_oak_b', 'tr_oak_c'], band: ['tr_oakwall_a', 'tr_oakwall_b'], bush: ['hd17g_bush_large', 'hd17g_bush_small', 'hd17g_bush_flowering'] },
-    thorn: { tree: ['tr_tw_a', 'tr_tw_b', 'tr_tw_a', 'tr_tw_c'], front: ['tr_twbig_a', 'tr_twbig_b'], band: ['tr_twwall_a'] },
+    thorn: { tree: ['tr_tw_a', 'tr_tw_b', 'tr_tw_a', 'tr_tw_c'], front: ['tr_twbig_a', 'tr_twbig_b', 'tr_tw_a', 'tr_tw_c'], band: ['tr_twwall_a'], bush: ['hdp_tw_thorn'] },
     frost: { tree: ['tr_pine_l', 'tr_pine_m', 'tr_pine_l', 'tr_pine_s', 'tr_birch_bare'], small: ['tr_pine_s', 'tr_pine_m'] },
     palm: { tree: ['tr_palm_c', 'tr_palm_s'], small: ['tr_palm_s'] },
     mire: { tree: ['tr_willow', 'tr_willow', 'tr_dead_c'], small: ['tr_dead_c'] },
@@ -4946,9 +4946,15 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       var inside = true; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!isForest(x + dx, y + dy)) inside = false;
       if (inside) { g.fillRect(x * 32 - 1, y * 32 - 1, 34, 34); continue; }
       var X = x * 32 + 16, Y = y * 32 + 16, k = x * 97 + y * 13;
+      var oW = !isForest(x - 1, y), oE = !isForest(x + 1, y), oN = !isForest(x, y - 1), oS = !isForest(x, y + 1);
+      if ((oW !== oE) && (oN !== oS)) { // an outer corner: a quarter round swung from the inner corner, wrapped in small clumps
+        var ix = x * 32 + (oW ? 32 : 0), iy = y * 32 + (oN ? 32 : 0), a0 = oW ? (oN ? Math.PI : Math.PI / 2) : (oN ? 1.5 * Math.PI : 0);
+        g.beginPath(); g.moveTo(ix, iy); g.arc(ix, iy, 27, a0, a0 + Math.PI / 2); g.fill();
+        for (var q = 0; q < 4; q++) { var an = a0 + (q + .5) * Math.PI / 8; clump(ix + Math.cos(an) * 24, iy + Math.sin(an) * 24, 7 + h2(x, y, 80 + q) * 4, k + q); }
+        continue; }
       clump(X + (h2(x, y, 41) - .5) * 6, Y + (h2(x, y, 42) - .5) * 6, 19, k);
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d, n) { if (isForest(x + d[0], y + d[1])) { g.fillRect(X - 16 + (d[0] > 0 ? 16 : 0), Y - 16 + (d[1] > 0 ? 16 : 0), d[0] ? 16 : 32, d[1] ? 16 : 32); return; }
-        for (var j = 0; j < 2; j++) { var t = (j ? 9 : -9) + (h2(x, y, 50 + n * 2 + j) - .5) * 8, out = 6 + h2(x, y, 60 + n * 2 + j) * 9;
+        for (var j = 0; j < 2; j++) { var t = (j ? 9 : -9) + (h2(x, y, 50 + n * 2 + j) - .5) * 8, out = d[1] > 0 ? h2(x, y, 60 + n * 2 + j) * 17 - 2 : 4 + h2(x, y, 60 + n * 2 + j) * 12;
           clump(X + d[0] * out + (d[1] ? t : 0), Y + d[1] * out + (d[0] ? t : 0), 10 + h2(x, y, 70 + n * 2 + j) * 5, k + n * 7 + j); } }); }
     var cg = c.getContext('2d'); cg.save(); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(m, 0, 0); cg.restore();
     // a dark leafy rim underneath gives the edge depth
@@ -4984,6 +4990,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     all.forEach(function (e) { if (e.dead) return; var s = String(e.spr || '');
       if (e.kind === 'lk_tree') { if (BUSH_SPR.test(s)) { if (K.bush) { var b = pick(K.bush, h2(e.x, e.y, 5)); e.draw = function () { draw({ x: e.x, y: e.y, art: b }); }; } } else e.dead = true; return; }
       if (e.kind === 'prop' && e.tree && isForest(Math.floor(e.x / T), Math.floor(e.y / T))) { e.dead = true; return; }
+      if (e.kind === 'wprop' && WTREE[e._p17r]) { var tx = Math.floor(e.x / T), ty = Math.floor((e.y - 2) / T); // a lone tree buried in the forest only muddies the canopy
+        if (isForest(tx, ty) && isForest(tx, ty - 1) && isForest(tx - 1, ty) && isForest(tx + 1, ty)) { e.draw = e.drawShadow = function () {}; return; } }
       if ((e.kind === 'prop' || e.kind === 'wprop') && !own17q && standalone(e, kn, pts)) n++;
     });
     function put(x, y, id, r) { if (!id) return; W.spawn('hdtree17r', { x: x, y: y, art: id, flip: r < .5, trunk: false }); n++; }
@@ -4992,10 +5000,20 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     for (var y = 0; y < M.h + 2; y++) for (var x = 0; x < M.w; x++) {
       if (!(y < M.h ? isForest(x, y) : isForest(x, M.h - 1))) continue;
       walls = true;
+      var openW = y < M.h && !isForest(x - 1, y), openE = y < M.h && !isForest(x + 1, y), openN = y > 0 && y < M.h && !isForest(x, y - 1), openS = y < M.h && !isForest(x, y + 1);
+      if (K.bush && y < M.h && (openW || openE || openS)) {
+        var corner = (openW || openE) && (openN || openS), hb = h2(x, y, seed + 8);
+        if (corner || hb < (openS ? .55 : .4)) {
+          var bx = x * T + 8 + (openW ? -1 : openE ? 1 : (hb - .25) * 14) + (corner ? (openW ? 3 : -3) : 0), by2 = y * T + (openS ? 9 + h2(x, y, seed + 9) * 9 : 9 + hb * 8) - (corner && openS ? 4 : 0);
+          var bid = K.bush[(hb * 997 | 0) % K.bush.length];
+          if (meta(bid) && !hides(bid, bx, by2, pts)) { W.spawn('hdtree17r', { x: bx, y: by2 + 1, art: bid, flip: hb * 7 % 1 < .5, trunk: false }); n++; }
+        }
+        if (corner) continue; // the bush rounds the corner off; no full crown standing on it
+      }
       var r = h2(x, y, seed), jx = (h2(x, y, seed + 1) - .5) * 8, front = !isForest(x, y + 1), d = depth(x, y);
       var edgeN = !isForest(x, y - 1), lat = (y % 2 === 0) && ((x + (y >> 1)) % 2 === 0), px = x * T + 8 + jx, py;
       if (front) { // front row: full trees with trunks, every other cell, a slightly wavy line
-        if ((x + (y & 1)) % 2 === 0 || !isForest(x - 1, y) || !isForest(x + 1, y)) { py = y * T + 13 + (h2(x, y, seed + 2) - .5) * 4;
+        if ((x + (y & 1)) % 2 === 0 || !isForest(x - 1, y) || !isForest(x + 1, y)) { py = y * T + 14 - h2(x, y, seed + 2) * 11; px += (h2(x, y, seed + 4) - .5) * 6;
           var fid = choose([K.front || K.tree, K.small, K.band], r, px, py, pts);
           if (fid) { W.spawn('hdtree17r', { x: px, y: py, art: fid, flip: r < .5, trunk: true }); n++; } }
         continue;
@@ -5008,6 +5026,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
         continue;
       }
       if (!lat) continue;
+      if (openW || openE) px += (h2(x, y, seed + 6) - .5) * 10;
       // interior: tallest canopy the wall behind it can carry
       var room = d * 32 + 64, fit = K.tree.filter(function (id) { var m = meta(id); return m && m.h <= room; });
       put(px, py, choose([fit.length ? fit : (K.band || K.small || K.tree)], r, px, py, pts), r);
