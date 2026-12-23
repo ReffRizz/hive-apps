@@ -36,15 +36,16 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 <script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
 <script src="art_hdart_1.js?v=3a448961" onerror="evFail()"></script><script>evLoad(30)</script>
 <script src="art_hdart_2.js?v=b5184166" onerror="evFail()"></script><script>evLoad(35)</script>
-<script src="art_hdart_3.js?v=3902c10e" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdart_3.js?v=3902c10e" onerror="evFail()"></script><script>evLoad(44)</script>
 <script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
-<script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(49)</script>
+<script src="art_hdanim.js?v=e5394894" onerror="evFail()"></script><script>evLoad(46)</script>
+<script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(50)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
-<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(54)</script>
+<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(55)</script>
 <script src="art_hddun_3.js?v=6148bdad" onerror="evFail()"></script><script>evLoad(57)</script>
 <script src="art_hddun_4.js?v=5b1d6c10" onerror="evFail()"></script><script>evLoad(59)</script>
 <script src="art_hddun_5.js?v=78124303" onerror="evFail()"></script><script>evLoad(61)</script>
-<script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(62)</script>
+<script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(63)</script>
 <script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(67)</script>
 <script src="art_hdworld_2.js?v=b70cd23d" onerror="evFail()"></script><script>evLoad(68)</script>
 <script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(71)</script>
@@ -2977,7 +2978,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     [/sorceress/, 'sorceress'], [/frozen ghost/, 'frozenghost'], [/armadillo/, 'armadillo'], [/\bmole\b/, 'mole'], [/turret/, 'turret'], [/grab hand|shadow hand/, 'shadowhand'],
     [/mirror creature/, 'mirror'], [/storm cloud/, 'stormcloud'], [/\bwisp\b/, 'wisp'], [/crab queen/, 'giantcrab'], [/urchin/, 'urchin'], [/ink creature/, 'octosquid'], [/shadow wolf/, 'shadowwolf'], [/wraith|reaper|swamp ghoul/, 'wraith'],
     [/hollow knight|dark guard|dark knight/, 'darkknight'], [/drowned knight/, 'livingarmor'], [/axe knight|orc flail/, 'rogueknight'], [/shadow archer/, 'crossbow'],
-    [/goblin spearman|thorn goblin/, 'bandit'], [/goblin/, 'goblinarcher'], [/skeleton/, 'pirateskel'], [/mushroom|bush creature|rot treant|\bplant\b/, 'thorncreeper'],
+    [/thorn goblin/, 'thorngoblin'], [/goblin spearman/, 'bandit'], [/goblin/, 'goblinarcher'], [/skeleton/, 'pirateskel'], [/mushroom|bush creature|rot treant|\bplant\b/, 'thorncreeper'],
     [/\beye\b/, 'voideye'], [/wasp|\bbee\b/, 'wasp'], [/barnacle golem|mire walker/, 'mossgolem'],
     [/volt slime/, 'voltslime'], [/jellyfish/, 'tideslime'], [/(frost|ice) slime/, 'frostslime'], [/slime/, 'slime'], [/bubble frog/, 'bubblefrog'], [/toad/, 'toad'],
     [/crab/, 'crab'], [/crocodile/, 'croc'], [/shark|eel|urchin/, 'snapper'], [/strider/, 'strider'], [/root crawler|ink creature/, 'spider'], [/ice imp/, 'iceimp'], [/lava imp/, 'lavaimp'],
@@ -2990,8 +2991,18 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (d.sqFlag && d.attack && typeof d.attack === 'object') { var all = (EV.ENEMIES && EV.ENEMIES.all) || {}; for (var id in all) { var q = all[id]; if (q !== d && !q.sqFlag && q.attack === d.attack) { var k = byName(q); if (k) return k; } } }
     return byName(d);
   }
-  function img(k) {
-    if (imgs[k]) return imgs[k]; var src = window.EV_HDENEMIES && EV_HDENEMIES[k]; if (!src) return null;
+  // which painted frame: flyers beat their wings all the time; slimes hop while they travel; walkers step by distance covered (no skating)
+  var HOP = { slime: 1, frostslime: 1, voltslime: 1, tideslime: 1 }, FLY = { cavebat: 1, thornbat: 1 };
+  function frame(e, key, n) {
+    var dx = e.x - (e._ax == null ? e.x : e._ax), dy = e.y - (e._ay == null ? e.y : e._ay), d = Math.min(4, Math.sqrt(dx * dx + dy * dy)), t = e.t + e.seed * 3;
+    e._ax = e.x; e._ay = e.y; if (d > .05) { e._seen = e.t; e._walk = (e._walk || 0) + d; }
+    e._moving = e._seen != null && e.t - e._seen < .12;
+    if (FLY[key]) return (t * 9 | 0) % n;
+    if (HOP[key]) return e._moving ? (t * 7 | 0) % n : ((t * 2 | 0) % 2 ? 3 : 0);
+    return e._moving ? ((e._walk || 0) / 5 | 0) % n : 1;
+  }
+  function img(k, an) {
+    if (imgs[k]) return imgs[k]; var src = an ? an.src : window.EV_HDENEMIES && EV_HDENEMIES[k]; if (!src) return null;
     var im = new Image(); im.src = src; return (imgs[k] = im);
   }
   function flashImg(k, im) { // white silhouette for hit flash
@@ -3009,17 +3020,19 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var legacy = e.draw, lsh = e.shadow, elite = /champion/i.test(d.name || '') || /^mb_/.test(s.id || ''), sc = elite ? 1.2 : 1;
     e.draw = function () {
       if (e.hide) { e.shadow = lsh; return legacy.apply(this, arguments); }
-      var side = e.dir === 'l' || e.dir === 'r', k = key + (side ? '_side' : '_down'), im = img(k);
+      var side = e.dir === 'l' || e.dir === 'r', k = key + (side ? '_side' : '_down'), an = window.EV_HDANIM && EV_HDANIM[k], im = img(k, an);
       if (!im || !im.complete || !im.naturalWidth) { e.shadow = lsh; return legacy.apply(this, arguments); }
       e.shadow = 0; // our own shadow below
-      var s2 = Math.min(sc, 84 / im.naturalHeight), w = Math.round(im.naturalWidth * s2), h = Math.round(im.naturalHeight * s2), tele = e.state === 'telegraph';
-      var bob = ((e.t + e.seed * 3) * 4 | 0) % 2 ? -1 : 0, sh = tele ? Math.round(Math.sin(e.st * 60)) : 0, flip = e.dir === 'l';
+      var fw = an ? an.meta.fw : im.naturalWidth, fh = an ? an.meta.fh : im.naturalHeight, f = an ? frame(e, key, an.meta.n) : 0;
+      var s2 = Math.min(sc, 84 / fh), w = Math.round(fw * s2), h = Math.round(fh * s2), tele = e.state === 'telegraph';
+      var bob = !an ? (((e.t + e.seed * 3) * 4 | 0) % 2 ? -1 : 0) : (!e._moving && !HOP[key] && !FLY[key] && ((e.t + e.seed * 3) * 1.6 | 0) % 2 ? -1 : 0);
+      var sh = tele ? Math.round(Math.sin(e.st * 60)) : 0, flip = e.dir === 'l', sq = tele && an ? 1 + .07 * Math.sin(Math.min(1, e.st * 3) * 1.57) : 1; // wind-up: it gathers itself before it strikes
       native(function (cx, cam) {
-        var x = Math.round(e.x * 2 - cam.x) + sh, y = Math.round((e.y - e.z) * 2 - cam.y);
-        cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, Math.round(e.y * 2 - cam.y), Math.max(6, w * 0.38), Math.max(3, w * 0.13), 0, 0, 6.29); cx.fill();
-        cx.save(); cx.translate(x, y + bob); if (flip) cx.scale(-1, 1);
-        cx.drawImage(im, -(w >> 1), -h + 2, w, h);
-        if (e.flash > 0) { cx.globalAlpha = Math.min(1, e.flash); cx.drawImage(flashImg(k, im), -(w >> 1), -h + 2, w, h); }
+        var x = Math.round(e.x * 2 - cam.x) + sh, y = Math.round((e.y - e.z) * 2 - cam.y), sw = an ? Math.min(w, FLY[key] ? 34 : 40) : w;
+        cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, Math.round(e.y * 2 - cam.y), Math.max(6, sw * 0.38), Math.max(3, sw * 0.13), 0, 0, 6.29); cx.fill();
+        cx.save(); cx.translate(x, y + bob); if (flip) cx.scale(-1, 1); if (sq !== 1) cx.scale(sq, 2 - sq);
+        cx.drawImage(im, f * fw, 0, fw, fh, -(w >> 1), -h + 2, w, h);
+        if (e.flash > 0) { cx.globalAlpha = Math.min(1, e.flash); cx.drawImage(flashImg(k, im), f * fw, 0, fw, fh, -(w >> 1), -h + 2, w, h); }
         cx.restore();
         if (tele) { cx.fillStyle = 'rgba(255,60,40,' + (0.4 + 0.4 * Math.sin(e.st * 30)) + ')'; cx.fillRect(x - 2, y - h - 12, 4, 10); }
         if (e.hp < e.maxhp) { cx.fillStyle = '#300'; cx.fillRect(x - 12, y + 6, 24, 3); cx.fillStyle = '#e33'; cx.fillRect(x - 12, y + 6, 24 * Math.max(0, e.hp) / e.maxhp, 3); }
@@ -3146,7 +3159,12 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     function draw() {
       var a = img(id); if (e.hidden) return; if (!a || e.ea > 0) { if (busy || !legacy) return; busy = true; try { return legacy.apply(this, arguments); } finally { busy = false; } }
       var m = a.meta, cw = m.cells[0], ch = m.cells[1], i = IDX[e.dir] != null ? IDX[e.dir] : 0, bob = e.walking && ((e.t * 8) | 0) % 4 >= 2 ? -1 : 0;
-      native(function (cx, cam) { var x = Math.round(e.x * 2 - cam.x), y = Math.round((e.y - (e.z || 0)) * 2 - cam.y); cx.drawImage(a.im, i * cw, 0, cw, ch, x - (cw >> 1), y - m.baseline + bob, cw, ch); });
+      // standing about: they breathe (head and shoulders settle 1 px), shift now and then, and glance at Kael when he comes close
+      var t = (e.t || 0) + ((e.x * 7 + e.y * 13) % 29) / 7, idle = !e.walking, breathe = idle && (t % 1.9) > 1.15 ? 1 : 0, P = EV.world.player;
+      if (idle && P) { var gx = P.x - e.x, gy = P.y - e.y; if (gx * gx + gy * gy < 34 * 34) i = Math.abs(gx) > Math.abs(gy) ? (gx < 0 ? IDX.l : IDX.r) : (gy < 0 ? IDX.u : IDX.d); }
+      native(function (cx, cam) { var x = Math.round(e.x * 2 - cam.x), y = Math.round((e.y - (e.z || 0)) * 2 - cam.y), top = Math.round(m.baseline * .62);
+        cx.drawImage(a.im, i * cw, top, cw, ch - top, x - (cw >> 1), y - m.baseline + bob + top, cw, ch - top);
+        cx.drawImage(a.im, i * cw, 0, cw, top, x - (cw >> 1), y - m.baseline + bob + breathe, cw, top); });
       if (e.def && e.def.talk && EV.npcs.hasNews(e.def)) EV.gfx.text('!', e.x, e.y - 34 + Math.sin(e.t * 5), { size: 9, color: '#ffe060', align: 'center' });
     }
     Object.defineProperty(e, 'draw', { configurable: true, enumerable: true, get: function () { return draw; }, set: function (v) { if (v !== draw) legacy = v; } });
@@ -3214,8 +3232,21 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       native(function (cx, cam) { cx.globalAlpha = o && o.alpha != null ? o.alpha : 1; cx.drawImage(a.im, i * cw, 0, cw, ch, Math.round(x * 2 - cam.x + ox) - m.centre[0], Math.round(y * 2 - cam.y + oy) - m.centre[1], cw, ch); cx.globalAlpha = 1; });
     };
   }
+  // ---------- birds: painted crow and sparrow (art/hd/enemies_anim/birds_down = crow, birds_side = sparrow; dove = pale sparrow) ----------
+  // frames: standing, pecking, wings up, wings down
+  function wrapBirds(W) {
+    var orig = W.kinds.bird; if (!orig) return;
+    W.kinds.bird = function (e) { var r = orig.apply(this, arguments), legacy = e.draw; if (!legacy) return r;
+      e.draw = function () { var d = window.EV_HDANIM && EV_HDANIM[e.sp === 'crow' ? 'birds_down' : 'birds_side']; if (!d) return legacy.apply(this, arguments);
+        var a = ims.birds || (ims.birds = {}), k = e.sp === 'crow' ? 'c' : 's', im = a[k] || (a[k] = new Image()); if (!im.src) im.src = d.src; if (!im.complete || !im.naturalWidth) return legacy.apply(this, arguments);
+        if (e.mode === 'away') return; var fw = d.meta.fw, fh = d.meta.fh, perch = e.mode === 'perch', f = perch ? (e.peck > 0 ? 1 : 0) : 2 + (((e.t * 9 + e.seed * 4) | 0) % 2), flip = perch ? e.seed > .5 : e.vx < 0, z = e.z || 0;
+        native(function (cx, cam) { var x = Math.round(e.x * 2 - cam.x), gy = Math.round(e.y * 2 - cam.y), al = z > 50 ? Math.max(0, 1 - (z - 50) / 60) : 1;
+          cx.fillStyle = 'rgba(0,0,0,' + (.25 * al) + ')'; cx.beginPath(); cx.ellipse(x, gy, 7, 2.5, 0, 0, 6.29); cx.fill();
+          cx.globalAlpha = al; cx.translate(x, gy - Math.round(z * 2)); if (flip) cx.scale(-1, 1); if (e.sp === 'dove') cx.filter = 'grayscale(1) brightness(1.7)'; cx.drawImage(im, f * fw, 0, fw, fh, -(fw >> 1), -fh + 1, fw, fh); cx.filter = 'none'; cx.globalAlpha = 1; }); };
+      return r; };
+  }
   var inst = EV.HDP.install;
-  EV.HDP.install = function () { var r = inst.apply(this, arguments); try { wrapNpc(EV.world); wrapProps(EV.world); wrapWisp(EV.world); Object.keys(window.EV_HDART || {}).forEach(function (k) { if (/^(hdn_|hdp_|deco_g2_)/.test(k)) img(k); }); } catch (err) { console.warn('HD npcs/props', err); } return r; };
+  EV.HDP.install = function () { var r = inst.apply(this, arguments); try { wrapNpc(EV.world); wrapProps(EV.world); wrapWisp(EV.world); wrapBirds(EV.world); Object.keys(window.EV_HDART || {}).forEach(function (k) { if (/^(hdn_|hdp_|deco_g2_)/.test(k)) img(k); }); } catch (err) { console.warn('HD npcs/props', err); } return r; };
   EV.HDP.npcSheet = npcSheet; EV.HDP.propArt = propArt; EV.HDP.propId = propId;
 })();
 
