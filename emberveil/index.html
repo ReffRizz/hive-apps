@@ -4605,16 +4605,24 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (open) return 'cave_g2_' + (CAVEART[C.region] || 'tw');
     var h = C.hidden; return h === 'bush' ? 'deco_g2_bush_large' : h === 'lantern' ? 'cave_g2_vines' : h === 'tide' ? 'cave_g2_tide' : 'deco_g2_mossy_boulder';
   }
+  var TINT = { frost: 'grayscale(.8) brightness(1.3) hue-rotate(180deg)', cinder: 'grayscale(.6) brightness(.65)', sky: 'grayscale(1) brightness(1.35)', sun: 'sepia(.3) brightness(1.2)', mire: 'hue-rotate(40deg) brightness(.75)', coral: 'saturate(.8) brightness(1.1)', sol: 'grayscale(.75) brightness(.95)' };
+  var WA = {};
+  function worldArt(n) { var a = WA[n]; if (!a) { var src = window.EV_HDWORLD && EV_HDWORLD[n]; if (!src) return null; a = WA[n] = new Image(); a.src = src; } return a.complete && a.naturalWidth ? a : null; }
   function wrapCaves(W) {
     var orig = W.kinds.cavemouth; if (!orig) return;
     W.kinds.cavemouth = function (e, s) {
       var r = orig.apply(this, arguments), old = e.draw, C = EV.CAVES && EV.CAVES[s.cave];
       if (C) e.draw = function () {
-        var open = !C.hidden || EV.state.flags['cvopen_' + C.id], im = img(caveArt(C, open)); if (!im) return old.apply(this, arguments);
-        var sc = /^deco/.test(caveArt(C, open)) ? 1.5 : C.md ? 1.25 : 1, w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc);
-        var cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam);
-        cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
-        cx.drawImage(im, Math.round(e.x * 2 - cam.x - w / 2), Math.round(e.y * 2 - cam.y - h + 2), w, h); cx.restore();
+        var open = !C.hidden || EV.state.flags['cvopen_' + C.id], name = caveArt(C, open);
+        var cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam), X = Math.round(e.x * 2 - cam.x), Y = Math.round(e.y * 2 - cam.y);
+        function put(im, sc, dy, filter) { var w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; if (filter) cx.filter = filter; cx.drawImage(im, X - Math.round(w / 2), Y - h + dy, w, h); cx.restore(); }
+        if (/^deco/.test(name)) { var d = img(name); if (!d) return old.apply(this, arguments); return put(d, 1.5, 2); }
+        // a stone doorway belongs in a rock face; out in the open the way in is a natural cave with its own rocks
+        var M = EV.map, tx = Math.floor(e.x / 16), ty = Math.floor((e.y - 20) / 16), backed = [-1, 0, 1].every(function (k) { return /cliff|wall/.test(String(M.tile(tx + k, ty))); });
+        if (backed) { var a = img(name); if (!a) return old.apply(this, arguments); return put(a, C.md ? 1.25 : 1, 2); }
+        var m = worldArt('cavemouth'); if (!m) return old.apply(this, arguments);
+        var sc = C.md ? 1.7 : 1.4; put(m, sc, 14, TINT[CAVEART[C.region]] || null);
+        if (!open) { var door = worldArt(C.hidden === 'tide' ? 'boulder' : 'sealdoor'); if (door) put(door, sc * .9, C.hidden === 'tide' ? 2 : 4); }
       };
       return r;
     };
@@ -5338,7 +5346,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (p === 'warp') { im = dp('warp_tile'); if (!im) return od(); flat(im, e.x, e.y); light(e, 34, 'rgba(120,230,255,'); return; }
       if (p === 'statue' && !st.wake) im = dp('statue'); else if (p === 'pillar') im = dp('column'); else if (p === 'pillar_root') im = dp('pillar_root');
       else if (p === 'crystal_pillar') im = dp('crystal_pillar'); else if (p === 'chandelier') { im = dp('chandelier'); if (im) { native(function (cx, cam) { var X = Math.round(e.x * 2 - cam.x), Y = Math.round(e.y * 2 - cam.y); cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(X, Y, im.width * .45, im.width * .16, 0, 0, 7); cx.fill(); cx.drawImage(im, X - (im.width >> 1), Y - im.height - 34); }); light(e, 50, 'rgba(255,200,120,'); return; } }
-      if (!im) return od(); at(im, e.x, e.y + (e.hh || 4) + 1); },
+      if (!im) return od(); at(im, e.x, e.y + (e.hh || 4) + 1, st.key && p === 'pillar' ? { sc: 1.4 } : null); },
     wprop: function (e, s, st, od) { if (st.p !== 'fence') return od(); var im = dp('fence'); if (!im) return od(); at(im, e.x, e.y + (e.hh || 3) + 1); },
     pz_wall: function (e, s, st, od) { var m = st.mode, t0 = null;
       if (m === 'crack') { if (e.open) return; t0 = dp('wall_cracked'); return t0 ? tile(t0, e) : od(); }
@@ -6750,6 +6758,15 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       g.fillStyle = 'rgba(255,240,205,.14)'; g.fillRect(px, py - 16, T, top ? T : T);
       if (!wall(x, y + 1)) { g.drawImage(inner, 0, F - 24, T, 24, px, py + 8, T, 24); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(px, py + 8, T, 24); g.fillStyle = 'rgba(255,240,205,.35)'; g.fillRect(px, py + 7, T, 2); }
       g.fillStyle = 'rgba(0,0,0,.6)'; if (!wall(x - 1, y)) g.fillRect(px, py - 16, 2, T + 16); if (!wall(x + 1, y)) g.fillRect(px + T - 2, py - 16, 2, T + 16); if (!wall(x, y - 1)) g.fillRect(px, py - 16, T, 2);
+    }
+    // water and lava lie below the floor: a shadowed far bank, a lit near lip and a dark rim
+    var liq = function (x, y) { return Ks[y] && Ks[y][x] === 'liq'; };
+    for (y = 2; y < h - 1; y++) for (x = 1; x < w - 1; x++) if (liq(x, y)) {
+      var lx = x * T, ly = y * T;
+      if (!liq(x, y - 1)) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(lx, ly, T, 5); fade(g, lx, ly + 5, T, 12, 0, 1, .6); g.fillStyle = 'rgba(255,240,205,.3)'; g.fillRect(lx, ly - 2, T, 2); }
+      if (!liq(x - 1, y)) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(lx, ly, 3, T); fade(g, lx + 3, ly, 9, T, 1, 0, .4); }
+      if (!liq(x + 1, y)) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(lx + T - 3, ly, 3, T); }
+      if (!liq(x, y + 1)) { g.fillStyle = 'rgba(255,240,205,.28)'; g.fillRect(lx, ly + T - 3, T, 3); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(lx, ly + T, T, 2); }
     }
     // pillars and sconces on the far wall, kept clear of doorways
     var lights = [], clear = function (cx) { return ops.every(function (o) { return o.side !== 'n' || Math.abs(cx - doorSpot(o, W, H)[0]) > 112; }); };
@@ -18277,6 +18294,178 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
   // the temple's own name for the on-screen area label (the world plan's "Temple 3b: ..." is a design code)
   var get = EV.AREAS.get; EV.AREAS.get = function (id) { var A = get.apply(this, arguments); if (A && /^tp_/.test(A.id || id) && !A._code) { var m = /^Temple (\d+[a-z])/.exec(A.name || ''), t = m && TEMPLE[m[1]]; if (t) { A._code = m[1]; A.name = t[0]; } } return A; };
   EV.dungeonIntro = { place: place, dismiss: dismiss, get open() { return !!card; }, DUNGEON: DUNGEON, TEMPLE: TEMPLE };
+})();
+
+// ===== Dungeon and temple rooms get architecture: walls, channels, columns, statues and fire =====
+// Each plan is one quarter of the hall (x 1..14, y 2..8) and is mirrored left-right and top-bottom.
+//   # wall block   w channel (water or lava)   P column   S statue   C crystal column   F standing fire   H chandelier
+// A shape (touching cells of one kind) is placed whole or not at all, so nothing is left half built. No plan is used
+// twice in one dungeon, doors and everything already in the room stay reachable, and puzzle floors are left clear.
+(function () {
+  var PLANS = {
+    colonnade: ['..............', '..............', '...P...P...P..', '..............', '..............', '..............', '..............'],
+    fourKeeps: ['..............', '..............', '....###.......', '....###.......', '..............', '..............', '..............'],
+    sanctum:   ['..............', '..............', '.......####...', '.......#......', '.......#..F...', '..............', '..............'],
+    corners:   ['#####.........', '##............', '#.....S.......', '..............', '..............', '..............', '..............'],
+    twinPools: ['..............', '..............', '...wwwww......', '...wwwww......', '...wwwww......', '..............', '..............'],
+    moat:      ['..............', '......wwwww...', '......w.......', '......w.......', '......w...F...', '..............', '..............'],
+    fins:      ['......#.......', '......#.......', '......#.......', '......P.......', '..............', '..............', '..............'],
+    crossHall: ['######........', '######........', '######........', '####..........', '..............', '..............', '..............'],
+    diamond:   ['..............', '..........P...', '........P.....', '......P.......', '....P.........', '..............', '..............'],
+    channels:  ['..............', '..............', '..............', 'wwwwwwww..wwww', 'wwwwwwww..wwww', '..............', '..............'],
+    gallery:   ['..S..S..S..S..', '..............', '..............', '..............', '.....F........', '..............', '..............'],
+    benches:   ['..............', '..............', '...######.....', '..............', '..............', '...##.........', '..............'],
+    ribs:      ['..............', '..#...#...#...', '..#...#...#...', '..#...#...#...', '..............', '..............', '..............'],
+    chessmen:  ['..............', '..##....##....', '..##....##....', '..............', '.....##.......', '.....##.......', '..............'],
+    basins:    ['www...........', 'www...........', 'w.............', '..........P...', '..............', '..............', '..............'],
+    chapel:    ['..............', '....S.....S...', '..............', '....P.....P...', '..............', '....F.........', '..............'],
+    horseshoe: ['..............', '...########...', '...#..........', '...#.....C....', '...#..........', '..............', '..............'],
+    islands:   ['wwwwww....wwww', 'wwwwww....wwww', 'www...........', 'www...........', '..............', '..............', '..............'],
+    spine:     ['..............', '..............', '..........##..', '..........##..', '...P......##..', '..............', '..............'],
+    lanterns:  ['..............', '..F.......F...', '..............', '......##......', '......##......', '..............', '..............'],
+    broken:    ['##....#.......', '#.....##......', '..............', '...##.....#...', '...#......##..', '..............', '..............'],
+    crown:     ['..............', '..C...P...C...', '..............', '.........#....', '....P....##...', '..............', '..............'],
+    niches:    ['#..##..##..#..', '#..##..##..#..', '..............', '.....S.....S..', '..............', '..............', '..............'],
+    ringway:   ['..............', '..wwwwwwwwww..', '..w...........', '..w..######...', '..w..#........', '..............', '..............']
+  };
+  var ARENA = ['lanterns', 'corners', 'colonnade', 'gallery', 'niches']; // open floor for the big fights
+  var EDGE_ONLY = ['corners', 'gallery', 'niches'];                        // puzzle rooms keep their floor
+  var LIQUID = { tw: 'w', mire: 'w', coral: 'w', sol: 'w', cinder: 'L', frost: 'w' };
+  var SOLIDPROP = { P: 'pillar', S: 'statue', C: 'crystal_pillar' };
+  var W = 30, H = 17, used = {};
+
+  function expand(plan) { // -> [{x,y,c}]
+    var out = [], seen = {};
+    for (var r = 0; r < 7; r++) for (var c = 0; c < 14; c++) {
+      var ch = plan[r][c]; if (ch === '.') continue;
+      [[1 + c, 2 + r], [28 - c, 2 + r], [1 + c, 14 - r], [28 - c, 14 - r]].forEach(function (p) {
+        var k = p[0] + ',' + p[1]; if (!seen[k]) { seen[k] = 1; out.push({ x: p[0], y: p[1], c: ch }); }
+      });
+    }
+    return out;
+  }
+  function shapes(cells) {
+    var at = {}, out = [];
+    cells.forEach(function (q) { at[q.x + ',' + q.y] = q; });
+    cells.forEach(function (q) {
+      if (q.done) return; var group = [q], i = 0; q.done = 1;
+      while (i < group.length) { var a = group[i++]; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var n = at[(a.x + d[0]) + ',' + (a.y + d[1])]; if (n && !n.done && n.c === a.c) { n.done = 1; group.push(n); } }); }
+      out.push(group);
+    });
+    return out;
+  }
+  // cells that must stay floor: around every object, along the block's path, and straight in from each door
+  function reserved(objs, ground, puzzle) {
+    var R = {};
+    function box(x0, y0, x1, y1) { for (var y = Math.floor(y0); y <= Math.ceil(y1); y++) for (var x = Math.floor(x0); x <= Math.ceil(x1); x++) R[x + ',' + y] = 1; }
+    objs.forEach(function (o) {
+      if (o.x == null || o.p === 'walltorch') return;
+      var pad = o.k === 'exit' ? 2 : o.k === 'enemy' ? 0 : puzzle && /block|plate|pz_|ph/.test(o.k) ? 3 : 1.2;
+      var hw = o.k === 'exit' ? 0 : (o.hw || 0) / 16, hh = o.k === 'exit' ? 0 : (o.hh || 0) / 16;
+      box(o.x - pad - hw, o.y - pad - hh, o.x + pad + hw, o.y + pad + hh);
+    });
+    var b = objs.filter(function (o) { return o.k === 'block'; })[0], p = objs.filter(function (o) { return o.k === 'plate'; })[0];
+    if (b && p) box(Math.min(b.x, p.x) - 2, Math.min(b.y, p.y) - 2, Math.max(b.x, p.x) + 2, Math.max(b.y, p.y) + 2);
+    if (ground[0][14] === '_') box(13, 2, 16, 4);
+    if (ground[16][14] === '_') box(13, 12, 16, 15);
+    if (ground[8][0] === '_') box(1, 6, 3, 10);
+    if (ground[8][29] === '_') box(26, 6, 28, 10);
+    return R;
+  }
+  function reachable(g, solid, objs) { // every bit of floor, and every object, can be walked to
+    var start = null, x, y, open = 0;
+    function free(x, y) { return g[y] && (g[y][x] === '_') && !solid[x + ',' + y]; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (free(x, y)) { open++; if (!start) start = [x, y]; }
+    var q = [start], seen = {}, n = 0; seen[start] = 1;
+    while (n < q.length) { var a = q[n++]; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var b = [a[0] + d[0], a[1] + d[1]]; if (!seen[b] && free(b[0], b[1])) { seen[b] = 1; q.push(b); } }); }
+    return q.length === open;
+  }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+
+  function dress(id, A) {
+    var objs = A.objects || [], temple = /^tp_/.test(id), dun = temple ? id : A.dungeon;
+    var set = temple ? 'temple' : (EV.HDP && EV.HDP.HDDUNSET || {})[A.dungeon];
+    var puzzle = objs.some(function (o) { return /^(pz_|block$|plate$)/.test(o.k) || (o.k === 'ph' && /puzzle/.test(o.tag || '')); });
+    var boss = A.boss || A.clearFlag === A.dungeon + '_mb';
+    var res = reserved(objs, A.ground, puzzle);
+    var mine = used[dun] = used[dun] || {};
+    var names = boss ? ARENA : puzzle ? Object.keys(PLANS) : Object.keys(PLANS);
+    var seed = hash(id), best = null;
+    for (var i = 0; i < names.length; i++) {
+      var name = names[(seed + i) % names.length]; if (mine[name] && mine[name] !== id) continue;
+      var all = shapes(expand(PLANS[name])), keep = [], total = 0, placed = 0;
+      all.forEach(function (s) { total += s.length; if (!s.some(function (q) { return res[q.x + ',' + q.y]; })) { keep.push(s); placed += s.length; } });
+      var score = total ? placed / total : 0; if (puzzle && EDGE_ONLY.indexOf(name) >= 0) score += .15;
+      if (!best || score > best.score + .001) best = { name: name, keep: keep, score: score };
+      if (score >= .999) break;
+    }
+    if (!best) return;
+    mine[best.name] = id;
+    var g = A.ground.map(function (r) { return r.split(''); }), solid = {}, add = [], liq = LIQUID[set] || '#';
+    best.keep.forEach(function (s) {
+      var undo = [], n0 = add.length;
+      s.forEach(function (q) {
+        var k = q.x + ',' + q.y, c = q.c;
+        if (c === '#') { undo.push([q.x, q.y, g[q.y][q.x]]); g[q.y][q.x] = '#'; }
+        else if (c === 'w') { undo.push([q.x, q.y, g[q.y][q.x]]); g[q.y][q.x] = liq; }
+        else { solid[k] = 1;
+          if (c === 'F') add.push({ k: 'fire99d', x: q.x, y: q.y, key: k });
+          else if (c === 'H') add.push({ k: 'prop', p: 'chandelier', x: q.x + .5, y: q.y + .7, key: k });
+          else add.push({ k: 'prop', p: SOLIDPROP[c], x: q.x + .5, y: q.y + .7, solid: true, hw: 7, hh: 5, key: k }); }
+      });
+      if (!reachable(g, solid, objs)) { undo.forEach(function (u) { g[u[1]][u[0]] = u[2]; }); add.splice(n0).forEach(function (o) { delete solid[o.key]; }); }
+    });
+    // monsters that would now be standing in a wall step to the nearest open floor
+    var taken = {};
+    objs.forEach(function (o) {
+      if (o.k !== 'enemy') return; var ox = Math.round(o.x), oy = Math.round(o.y);
+      for (var r = 0; r < 8; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        var x = ox + dx, y = oy + dy, k = x + ',' + y;
+        var ok = x > 1 && x < 27 && y > 2 && y < 13 && !taken[k] && [[0, 0], [1, 0], [0, 1], [1, 1]].every(function (d) { return g[y + d[1]][x + d[0]] === '_' && !solid[(x + d[0]) + ',' + (y + d[1])]; });
+        if (ok) { o.x = x; o.y = y; taken[k] = 1; return; }
+      }
+    });
+    A.ground = g.map(function (r) { return r.join(''); });
+    A.objects = objs.concat(add);
+    A.legend = Object.assign({ L: 'lava', w: 'water' }, A.legend);
+    A.plan99d = best.name;
+  }
+
+  // dressed on first hand-out, after every other pass has added its doors and puzzle pieces
+  var get = EV.AREAS.get;
+  EV.AREAS.get = function (id) {
+    var A = get.apply(this, arguments);
+    if (A && !A._d99 && A.ground && ((A.dungeon && /_\d+$/.test(id)) || /^tp_/.test(id)) && A.ground.length === H && A.ground[0].length === W) {
+      A._d99 = 1; try { dress(id, A); } catch (e) { console.warn('dungeon rooms', id, e); }
+    }
+    return A;
+  };
+
+  // standing fire: a solid brazier in the dungeon's own style
+  var ims = {};
+  function art(set) {
+    var D = window.EV_HDDUN || {}, src = D[set] && (D[set].brazier_lit || D[set].torch_lit) || D.tw && D.tw.torch_lit; if (!src) return null;
+    var a = ims[set]; if (!a) { a = ims[set] = new Image(); a.src = src; } return a.complete && a.naturalWidth ? a : null;
+  }
+  EV.world.kinds.fire99d = function (e) {
+    e.solid = true; e.hw = 7; e.hh = 4; e.x += 8; e.y += 11;
+    e.draw = function () {
+      var A = EV.map.area, set = A.dungeon && EV.HDP && (EV.HDP.HDDUNSET || {})[A.dungeon] || 'tw', im = art(set); if (!im) return;
+      var k = im.height < 50 ? 1.5 : 1.25, w = Math.round(im.width * k), h = Math.round(im.height * k), cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam), X = Math.round(e.x * 2 - cam.x), Y = Math.round((e.y + 4) * 2 - cam.y);
+      cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = 'rgba(0,0,0,.42)'; cx.beginPath(); cx.ellipse(X + 6, Y - 2, 20, 7, 0, 0, 7); cx.fill(); cx.drawImage(im, X - (w >> 1), Y - h, w, h); cx.restore();
+      if (EV.light) EV.light.add(e.x, e.y - 16, 46, 'rgba(255,180,90,');
+    };
+  };
+})();
+
+// Kingsfoot: one cave mouth sat on the townhouse doorstep; it moves down the green, clear of the door
+(function () {
+  var get = EV.AREAS.get;
+  EV.AREAS.get = function (id) {
+    var A = get.apply(this, arguments);
+    if (A && A.pid === 'L_6_2' && !A._c99) { A._c99 = 1; (A.objects || []).forEach(function (o) { if (o.k === 'cavemouth' && o.cave === 'cv_kf_brothers') o.y += 3; }); }
+    return A;
+  };
 })();
 
 
