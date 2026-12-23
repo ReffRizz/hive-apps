@@ -34,9 +34,9 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 </script><canvas id="cv"></canvas><div id="touch"></div><div id="con"><input placeholder="help"><pre></pre></div>
 <script src="art_atlas.js?v=3ea7435e" onerror="evFail()"></script><script>evLoad(0)</script>
 <script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
-<script src="art_hdart_1.js?v=b29f5dd5" onerror="evFail()"></script><script>evLoad(31)</script>
-<script src="art_hdart_2.js?v=0334486a" onerror="evFail()"></script><script>evLoad(36)</script>
-<script src="art_hdart_3.js?v=e1a2c023" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdart_1.js?v=205efbe8" onerror="evFail()"></script><script>evLoad(31)</script>
+<script src="art_hdart_2.js?v=57af3157" onerror="evFail()"></script><script>evLoad(35)</script>
+<script src="art_hdart_3.js?v=d45baabf" onerror="evFail()"></script><script>evLoad(45)</script>
 <script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
 <script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(49)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
@@ -2767,12 +2767,75 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (land(-1, -1)) return 'inner_nw'; if (land(1, -1)) return 'inner_ne'; if (land(-1, 1)) return 'inner_sw'; if (land(1, 1)) return 'inner_se';
     return null;
   }
+  // ponds and rivers outside the towns: rounded, uneven banks with a wet-earth rim and pale shallows (no square canal edges)
+  function h2(x, y, s) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function vn(x, y, s) { var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+  // how much "water" a pixel is (0..1): a smooth blend of the cells around it, at a wandering position so banks are never ruled lines
+  function field(at, px, py) {
+    var jx = (vn(px / 29, py / 29, 3) - .5) * 24 + (vn(px / 9, py / 9, 5) - .5) * 7, jy = (vn(px / 29, py / 29, 7) - .5) * 24 + (vn(px / 9, py / 9, 9) - .5) * 7;
+    var fx = (px + jx) / T - .5, fy = (py + jy) / T - .5, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy;
+    return at(ix, iy) * (1 - u) * (1 - v) + at(ix + 1, iy) * u * (1 - v) + at(ix, iy + 1) * (1 - u) * v + at(ix + 1, iy + 1) * u * v;
+  }
+  // for the land painter (17o): is this pixel under a pond bank? (land ground must not be painted over it)
+  P.waterMask = function (A) {
+    if (!natural(A)) return null; var M = EV.map, w = M.w, h = M.h, wc = wetCells(A), wet = wc.wet, under = wc.under;
+    if (!wc.any) return null;
+    var at = function (X, Y) { X = X < 0 ? 0 : X >= w ? w - 1 : X; Y = Y < 0 ? 0 : Y >= h ? h - 1 : Y; return wet[Y * w + X] ? 1 : 0; };
+    var near = new Uint8Array(w * h); for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) for (var b = -1; b <= 1; b++) for (var a = -1; a <= 1; a++) if (at(i + a, j + b)) near[j * w + i] = 1;
+    return function (px, py) { var k = (py / T | 0) * w + (px / T | 0); return near[k] === 1 && !under[k] && field(at, px, py) >= .36; };
+  };
+  function natural(A) { var TW = EV.TOWNS && A.pid && EV.TOWNS[A.pid]; return !A.indoor && !(TW && TW.clay) && A.id !== 'hearthmoor'; }
+  // cells the stream occupies: its water, plus footbridge / ford cells and road-bridge cells (A.underDeck) it runs beneath
+  function wetCells(A) {
+    var M = EV.map, w = M.w, h = M.h, x, y, wet = new Uint8Array(w * h), deck = new Uint8Array(w * h), under = new Uint8Array(w * h), any = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var id = M.ground[y][x], name = String(A.legend && A.legend[id] || id); if (classify(A, x, y) === 'tw_water') wet[y * w + x] = any = 1; else if (/bridge|ford|plank|dock|pier|step/.test(name)) deck[y * w + x] = 1; }
+    (A.underDeck || []).forEach(function (c) { deck[c[1] * w + c[0]] = under[c[1] * w + c[0]] = 1; });
+    var near = function (x, y, a) { for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[Y * w + X] === 1) return true; } return false; };
+    var on = []; for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (deck[y * w + x] && near(x, y, wet)) on.push(y * w + x);
+    on.forEach(function (k) { wet[k] = 2; });
+    // road bridges are three rows deep: the middle row only borders other deck cells
+    (A.underDeck || []).forEach(function (c) { if (any) wet[c[1] * w + c[0]] = 2; });
+    return { wet: wet, deck: deck, under: under, any: any };
+  }
+  function* naturalWater(A, g, im, fr) {
+    var M = EV.map, w = M.w, h = M.h, W = w * T, H = h * T, x, y;
+    var wc = wetCells(A), wet = wc.wet, deck = wc.deck, under = wc.under;
+    var near = function (x, y, a) { for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[Y * w + X]) return true; } return false; };
+    if (!wc.any) return;
+    var at = function (X, Y) { X = X < 0 ? 0 : X >= w ? w - 1 : X; Y = Y < 0 ? 0 : Y >= h ? h - 1 : Y; return wet[Y * w + X] ? 1 : 0; };
+    var tc = document.createElement('canvas'); tc.width = im.naturalWidth; tc.height = im.naturalHeight; var tg = tc.getContext('2d', { willReadFrequently: true }); tg.drawImage(im, 0, 0); var tp = tg.getImageData(0, 0, tc.width, tc.height).data, tw = tc.width, th = tc.height;
+    var lay = document.createElement('canvas'); lay.width = W; lay.height = H; var lg = lay.getContext('2d'), out = lg.createImageData(W, H), O = out.data;
+    for (y = 0; y < h; y++) { if (P.over()) yield; for (x = 0; x < w; x++) {
+      var cn = classify(A, x, y), nm = String(A.legend && A.legend[M.ground[y][x]] || M.ground[y][x]), wade = nm === 'ford' || nm === 'wbridge';
+      if ((deck[y * w + x] && !wade) || under[y * w + x] || (cn && cn !== 'tw_water') || !near(x, y, wet)) continue; /* never paint water over a road or a real deck */
+      for (var py = y * T; py < (y + 1) * T; py++) for (var px = x * T; px < (x + 1) * T; px++) {
+        if (under[(py / T | 0) * w + (px / T | 0)]) continue; /* the road deck is already painted there */
+        var f = field(at, px, py);
+        if (f < .34) continue;
+        var o = (py * W + px) * 4, t = ((py % th) * tw + px % tw) * 4, n = h2(px >> 1, py >> 1, 11);
+        if (f < .5) { // earth bank: grassy lip, then dark wet soil at the water line
+          var k = (f - .34) / .16; O[o] = 112 - 52 * k + n * 18; O[o + 1] = 98 - 50 * k + n * 14; O[o + 2] = 52 - 24 * k + n * 8; O[o + 3] = f < .38 ? 150 : 255; continue; }
+        var r = tp[t], gg = tp[t + 1], b = tp[t + 2];
+        if (f < .535 && vn(px / 7 + fr * 3, py / 7, 13) > .42) { r = 186; gg = 226; b = 214; } // broken foam line
+        else if (f < .56) { var q = f < .535 ? .45 : .25; r = r * (1 - q) + 36 * q; gg = gg * (1 - q) + 62 * q; b = b * (1 - q) + 64 * q; } // shadow under the bank
+        else if (f < .74) { var q2 = .42 * (1 - (f - .56) / .18); r = r * (1 - q2) + 96 * q2; gg = gg * (1 - q2) + 180 * q2; b = b * (1 - q2) + 170 * q2; } // shallows
+        O[o] = r; O[o + 1] = gg; O[o + 2] = b; O[o + 3] = 255;
+      } } }
+    lg.putImageData(out, 0, 0); g.drawImage(lay, 0, 0);
+    var st = EV.assets.S.er_stone2_2; // stepping stones of a ford sit on the painted water
+    if (st) for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (String(A.legend && A.legend[M.ground[y][x]] || M.ground[y][x]) === 'ford') g.drawImage(EV.assets.pages[st[0]], st[1], st[2], st[3], st[4], x * T, y * T, T, T);
+    // a few lily pads, well inside the water
+    var pads = ['deco_g2_lily_a', 'deco_g2_lily_b'].map(function (n) { var d = window.EV_HDART && EV_HDART[n]; if (!d) return null; var t = TI[n]; if (!t) { t = TI[n] = new Image(); t.src = d.src; } return t.complete && t.naturalWidth ? t : null; });
+    if (pads[0] && pads[1]) for (y = 0; y < h; y++) for (x = 0; x < w; x++) { if (wet[y * w + x] !== 1 || h2(x, y, 21) > .16) continue; var cx = x * T + 8 + h2(x, y, 22) * 16, cy = y * T + 8 + h2(x, y, 23) * 16; if (field(at, cx | 0, cy | 0) < .86) continue; var pd = pads[h2(x, y, 24) < .5 ? 0 : 1]; g.drawImage(pd, Math.round(cx - pd.naturalWidth / 2), Math.round(cy - pd.naturalHeight / 2)); }
+  }
   function* buildGround(A, fr) { // generator: yields when the frame's slice is spent (src/17w_hd_slice.js)
     var M = EV.map, w = M.w, h = M.h, used = {};
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var n = classify(A, x, y); if (n) used[n] = 1; }
     var names = Object.keys(used); if (!names.length) return false;
+    var nat = natural(A) && used.tw_water; if (nat) names = names.filter(function (n) { return n !== 'tw_water'; });
     var tn = function (n) { return fr && n === 'tw_water' ? 'tw_water_b' : n; }, sh = [];
-    if (used.tw_water) { for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) if (classify(A, x2, y2) === 'tw_water') { var q = shoreName(A, x2, y2); if (q) sh.push([x2, y2, 'twshore_' + q + (fr ? '_b' : '')]); }
+    if (nat && !(tile(fr ? 'pond_water_b' : 'pond_water'))) return bundled('pond_water') ? null : false;
+    if (used.tw_water && !nat) { for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) if (classify(A, x2, y2) === 'tw_water') { var q = shoreName(A, x2, y2); if (q) sh.push([x2, y2, 'twshore_' + q + (fr ? '_b' : '')]); }
       for (var j = 0; j < sh.length; j++) if (!tile(sh[j][2])) return bundled(sh[j][2]) ? null : false; }
     for (var i = 0; i < names.length; i++) if (!tile(tn(names[i]))) return bundled(tn(names[i])) ? null : false; // decoding: retry next frame; not bundled: cache a miss
     var cv = document.createElement('canvas'); cv.width = w * T; cv.height = h * T; var g = cv.getContext('2d');
@@ -2788,6 +2851,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     }
     if (P.over()) yield;
     sh.forEach(function (c) { g.drawImage(tile(c[2]), c[0] * T, c[1] * T); }); // shore edges on top, hard 32px cells
+    if (nat) yield* naturalWater(A, g, tile(fr ? 'pond_water_b' : 'pond_water'), fr);
     P.flush(cv);
     return cv;
   }
@@ -3107,7 +3171,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       // legacy grass tufts: the HD ground tiles carry their own, so the 16px ferns are not drawn (nothing cuttable is dropped)
       if (CUR.kind === 'flora' && !CUR.cuttable && /^fern2?$/.test(n)) return;
       if (CUR.kind === 'clutter' && /_tuft\d/.test(n)) return;
-      var id = propId(n), a = id && img(id); if (!a) return spr.apply(this, arguments);
+      var id = n === 'er_bridge1' ? 'hdp_br_foot' : n === 'br_wall' ? 'hdp_br_wall' : propId(n), a = id && img(id); if (!a) return spr.apply(this, arguments); /* bridges: painted footbridge and stone parapet */
       // a fence running north-south: one picket repeated down the line (it used to draw as little sideways sections)
       if (/fence/.test(id) && n === 'fence_short' && ((o && o.sx === .7) || (CUR.kind === 'prop' && CUR.hw === 10))) {
         var rg = region();
@@ -4318,9 +4382,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var L = story ? { PW: EV.map.w * 16, PH: EV.map.h * 16, liqM: new Uint8Array(EV.map.w * EV.map.h * 256), forest: null, faceM: new Uint8Array(EV.map.w * EV.map.h * 256) } : LK.cache[A.id];
     if (!L) return null; // look pass still building: retry next frame
     var M = EV.map, w = M.w, h = M.h, reg = regOf(A), E = M.E, GM = P.GROUND_MAP || {}, x, y, i;
-    var typ = new Int16Array(w * h).fill(-1), names = [], idx = {};
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var id = M.ground[y][x]; if (GM[id]) continue; if (E && E.K && E.K[y] && isC(E.K[y][x])) continue;
-      var k = kind(A, id, reg); if (!k) continue; if (idx[k] == null) { idx[k] = names.length; names.push(k); } typ[y * w + x] = idx[k]; }
+    var typ = new Int16Array(w * h).fill(-1), names = [], idx = {}, bank = P.waterMask && P.waterMask(A);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var id = M.ground[y][x]; var pond = bank && GM[id] === 'tw_water'; if (GM[id] && !pond) continue; /* a pond's corners are land: paint them, the bank mask keeps the water clear */ if (E && E.K && E.K[y] && isC(E.K[y][x])) continue;
+      var k = kind(A, pond ? (A.id === 'thornwood' ? 'darkgrass' : 'grass') : story && id === 'treeline' ? 'grass' : id, reg); if (story && id === 'treeline' && A.id === 'thornwood') k = kind(A, 'darkgrass', reg); if (!k) continue; /* grass runs on under the leafy forest edge */ if (idx[k] == null) { idx[k] = names.length; names.push(k); } typ[y * w + x] = idx[k]; }
     if (!names.length) return false;
     // a lone other-ground cell inside a field or pond joins it (no pinholes)
     [idx.wheat, idx.ice].forEach(function (f) { if (f == null) return; for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) { var o = y * w + x; if (typ[o] >= 0 && typ[o] !== f && (typ[o - 1] === f) + (typ[o + 1] === f) + (typ[o - w] === f) + (typ[o + w] === f) >= 3) typ[o] = f; } });
@@ -4336,6 +4400,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var liq = L.liqM, fo = L.forest, fm = L.faceM, ashI = idx.ash == null ? -9 : idx.ash, wheatI = idx.wheat == null ? -9 : idx.wheat, iceI = idx.ice == null ? -9 : idx.ice;
     for (var ny = 0; ny < H; ny++) { if ((ny & 15) === 15 && P.over()) yield; for (var nx = 0; nx < W; nx++) { var di0 = ny * W + nx, t = own[di0]; if (t < 0) continue;
       var lo = (ny / R | 0) * PW + (nx / R | 0); if ((liq[lo] && liq[lo] !== 3) || (fo && fo[lo]) || fm[lo]) continue; // 3 = ice: HD tile replaces it
+      if (bank && bank(nx, ny)) continue;
       var tp = TP[t], si = ((ny % tp.h) * tp.w + nx % tp.w) * 4, di = di0 * 4, lw = t === ashI ? .4 : 1; // ash: lighter grade so it reads above basalt
       var rim = (t === wheatI || t === iceI) && sc0[di0] < 155 ? .82 : 1; // darker edge round fields and ponds
       O[di] = tp.d[si] * rim * (1 - lw + lw * mr) + ar * lw; O[di + 1] = tp.d[si + 1] * rim * (1 - lw + lw * mg) + ag * lw; O[di + 2] = tp.d[si + 2] * rim * (1 - lw + lw * mb) + ab * lw; O[di + 3] = 255; } }
@@ -4766,17 +4831,37 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(' + ad.map(Math.round) + ')'; g.fillRect(0, 0, c.width, c.height); }
     g.restore(); return c;
   }
+  // the forest's outline: leafy clumps that spill a little past the blocked cells, never a square edge
+  function leafEdge(c, M, seed) {
+    var m = document.createElement('canvas'); m.width = c.width; m.height = c.height; var g = m.getContext('2d'); g.fillStyle = '#000';
+    function clump(cx, cy, r, k) { g.beginPath(); for (var i = 0; i < 18; i++) { var a = i / 18 * 6.283, q = r * (.74 + .42 * h2(i, k, seed + 5) + (i & 1 ? .08 : -.08)); g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.fill(); }
+    for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) { if (!isForest(x, y)) continue;
+      var inside = true; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!isForest(x + dx, y + dy)) inside = false;
+      if (inside) { g.fillRect(x * 32 - 1, y * 32 - 1, 34, 34); continue; }
+      var X = x * 32 + 16, Y = y * 32 + 16, k = x * 97 + y * 13;
+      clump(X + (h2(x, y, 41) - .5) * 6, Y + (h2(x, y, 42) - .5) * 6, 19, k);
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d, n) { if (isForest(x + d[0], y + d[1])) { g.fillRect(X - 16 + (d[0] > 0 ? 16 : 0), Y - 16 + (d[1] > 0 ? 16 : 0), d[0] ? 16 : 32, d[1] ? 16 : 32); return; }
+        for (var j = 0; j < 2; j++) { var t = (j ? 9 : -9) + (h2(x, y, 50 + n * 2 + j) - .5) * 8, out = 6 + h2(x, y, 60 + n * 2 + j) * 9;
+          clump(X + d[0] * out + (d[1] ? t : 0), Y + d[1] * out + (d[0] ? t : 0), 10 + h2(x, y, 70 + n * 2 + j) * 5, k + n * 7 + j); } }); }
+    var cg = c.getContext('2d'); cg.save(); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(m, 0, 0); cg.restore();
+    // a dark leafy rim underneath gives the edge depth
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(14,30,22,.85)'; g.fillRect(0, 0, m.width, m.height);
+    var out = document.createElement('canvas'); out.width = c.width; out.height = c.height; var og = out.getContext('2d');
+    [[-2, 0], [2, 0], [0, -2], [0, 3], [2, 2], [-2, 2]].forEach(function (o) { og.drawImage(m, o[0], o[1]); }); og.drawImage(c, 0, 0); return out;
+  }
   function floorCanvas(kn, seed) {
     var M = EV.map, bare = bareName(kn, M.area); if (bare) return bareFloor(M, bare);
     var ids = UNDER[kn] || [], arts = ids.map(art); if (arts.some(function (a) { return !a; })) return null;
     var c = document.createElement('canvas'); c.width = M.w * 32; c.height = M.h * 32; var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.save(); g.beginPath(); for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) if (isForest(x, y)) g.rect(x * 32, y * 32, 32, 32); g.clip();
+    var BASE = { oak: '#22341a', amber: '#2a3616', thorn: '#13242a' }; // dark floor so gaps between crowns never show grass
+    if (BASE[kn]) { g.fillStyle = BASE[kn]; g.fillRect(0, 0, c.width, c.height); }
+    g.save();
     var pine = kn === 'frost';
     if (arts.length) for (var j = -1; j <= M.h; j++) for (var i = -1; i <= M.w; i += pine ? 1 : 2) { if (!(isForest(i, j) || isForest(i + 1, j))) continue;
       var h = h2(i, j, seed + 11), a = arts[(h * 997 | 0) % arts.length], m = a.meta;
       g.drawImage(a.im, Math.round(i * 32 + (pine ? 16 : 32) - m.w / 2 + (h - .5) * 10 + (j & 1) * (pine ? 16 : 0)), Math.round((j + 1) * 32 + 8 - m.h)); }
     if (SHADE[kn]) { g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(10,8,18,' + SHADE[kn] + ')'; g.fillRect(0, 0, c.width, c.height); }
-    g.restore(); return c;
+    g.restore(); return leafEdge(c, M, seed);
   }
   W.kinds.hdtreefloor17r = function (e, s) { e.layer = -2; e.solid = false; var cv = null;
     e.update = function () { e.x = EV.cam.rx + EV.W / 2; e.y = EV.cam.ry + EV.H / 2; }; e.update();
@@ -8131,12 +8216,14 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
   // ---------- Dressing: logs, stumps, wood footbridge, stepping-stone ford, bush burst, Wisp flight / grin ----------
   P.register('er_logm', { spr: 'er_log1', solid: true, hw: 10, hh: 4 }); P.register('er_stumpd', { spr: 'er_stump1', solid: true, hw: 5, hh: 3 });
   P.register('er_bridge', { spr: 'er_bridge1', solid: false, hw: 14, hh: 4 });
+  P.register('br_wall', { spr: 'br_wall', solid: false, hw: 24, hh: 3 }); // stone parapets: the East Road crosses the brook on a bridge
   function edit(id, fn) { var A1 = EV.AREAS.all[id]; if (A1) fn(A1); }
   function setT(A1, ch, x, y) { var r = A1.ground[y]; A1.ground[y] = r.slice(0, x) + ch + r.slice(x + 1); }
   edit('eastroad', function (A1) {
     A1.legend = Object.assign({}, A1.legend, { 's': 'ford', 'b': 'wbridge' });
+    A1.underDeck = [[22, 7], [23, 7], [22, 8], [23, 8], [22, 9], [23, 9]];
     setT(A1, 's', 22, 3); setT(A1, 's', 23, 3); setT(A1, 'b', 22, 5); setT(A1, 'b', 23, 5);
-    A1.objects = A1.objects.concat([{ k: 'prop', p: 'er_bridge', x: 23, y: 5.95, layerUnder: true },
+    A1.objects = A1.objects.concat([{ k: 'prop', p: 'er_bridge', x: 22.5, y: 5.3, layerUnder: true }, { k: 'prop', p: 'br_wall', x: 22.5, y: 6.55 }, { k: 'prop', p: 'br_wall', x: 22.5, y: 9.75 },
       { k: 'prop', p: 'er_log', x: 8, y: 3.5 }, { k: 'prop', p: 'er_stump', x: 16, y: 13.5 }, { k: 'prop', p: 'er_stumpd', x: 31, y: 13 },
       { k: 'enemy', id: 'bushling', x: 33, y: 5, ambush: true }]);
   });
