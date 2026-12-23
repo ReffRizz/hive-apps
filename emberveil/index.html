@@ -34,23 +34,23 @@ var t=setInterval(function(){if(window.EV&&EV.assets&&EV.assets.ready&&!dead){cl
 </script><canvas id="cv"></canvas><div id="touch"></div><div id="con"><input placeholder="help"><pre></pre></div>
 <script src="art_atlas.js?v=3ea7435e" onerror="evFail()"></script><script>evLoad(0)</script>
 <script src="art_pages.js?v=9d1df3e2" onerror="evFail()"></script><script>evLoad(23)</script>
-<script src="art_hdart_1.js?v=205efbe8" onerror="evFail()"></script><script>evLoad(31)</script>
-<script src="art_hdart_2.js?v=57af3157" onerror="evFail()"></script><script>evLoad(35)</script>
-<script src="art_hdart_3.js?v=d45baabf" onerror="evFail()"></script><script>evLoad(45)</script>
+<script src="art_hdart_1.js?v=3a448961" onerror="evFail()"></script><script>evLoad(30)</script>
+<script src="art_hdart_2.js?v=7bd6685b" onerror="evFail()"></script><script>evLoad(35)</script>
+<script src="art_hdart_3.js?v=5441ac45" onerror="evFail()"></script><script>evLoad(45)</script>
 <script src="art_hdint.js?v=70279c34" onerror="evFail()"></script><script>evLoad(46)</script>
 <script src="art_hdenemies.js?v=e57efac1" onerror="evFail()"></script><script>evLoad(49)</script>
 <script src="art_hddun_1.js?v=52f0623a" onerror="evFail()"></script><script>evLoad(52)</script>
-<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(55)</script>
+<script src="art_hddun_2.js?v=6d533f7c" onerror="evFail()"></script><script>evLoad(54)</script>
 <script src="art_hddun_3.js?v=6148bdad" onerror="evFail()"></script><script>evLoad(57)</script>
-<script src="art_hddun_4.js?v=e71f3961" onerror="evFail()"></script><script>evLoad(60)</script>
-<script src="art_hddun_5.js?v=09474b1e" onerror="evFail()"></script><script>evLoad(61)</script>
+<script src="art_hddun_4.js?v=5b1d6c10" onerror="evFail()"></script><script>evLoad(59)</script>
+<script src="art_hddun_5.js?v=78124303" onerror="evFail()"></script><script>evLoad(61)</script>
 <script src="art_hdstill.js?v=21e7288a" onerror="evFail()"></script><script>evLoad(62)</script>
-<script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(66)</script>
-<script src="art_hdworld_2.js?v=bff2492b" onerror="evFail()"></script><script>evLoad(67)</script>
+<script src="art_hdworld_1.js?v=d86fd986" onerror="evFail()"></script><script>evLoad(67)</script>
+<script src="art_hdworld_2.js?v=b70cd23d" onerror="evFail()"></script><script>evLoad(68)</script>
 <script src="art_hdboss.js?v=dcf89238" onerror="evFail()"></script><script>evLoad(71)</script>
-<script src="art_hdport.js?v=1e9826c2" onerror="evFail()"></script><script>evLoad(71)</script>
+<script src="art_hdport.js?v=1e9826c2" onerror="evFail()"></script><script>evLoad(72)</script>
 <script src="art_hdui.js?v=31057885" onerror="evFail()"></script><script>evLoad(78)</script>
-<script src="art_hdcards.js?v=7b1af725" onerror="evFail()"></script><script>evLoad(85)</script>
+<script src="art_hdcards.js?v=7b1af725" onerror="evFail()"></script><script>evLoad(86)</script>
 <script src="art_hdchars_1.js?v=3ee822be" onerror="evFail()"></script><script>evLoad(91)</script>
 <script src="art_hdchars_2.js?v=5f9ec29b" onerror="evFail()"></script><script>evLoad(92)</script>
 <script src="art_hdchars_3.js?v=6775f2fe" onerror="evFail()"></script><script>evLoad(94)</script>
@@ -1334,7 +1334,7 @@ EV.ui = (function () {
   U.keyText = function (t) { if (I.mode !== 'touch' || typeof t !== 'string') return t; TOUCHTXT.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }; /* phone players get button names, not keys */
   U.say = function (lines, done) { if (I.mode === 'touch') lines = lines.map(function (L) { return typeof L === 'string' ? U.keyText(L) : Object.assign({}, L, { text: U.keyText(L.text) }); }); U.dlg = { lines: lines, i: 0, ch: 0, done: done }; };
   U.choose = function (opts, cb, prompt) { U.choice = { opts: opts, cb: cb, sel: 0, prompt: prompt }; };
-  U.toast = function (t) { U.toasts.push({ t: t, life: 2.6 }); };
+  U.toast = function (t) { var old = U.toasts.filter(function (o) { return o.t === t; })[0]; if (old) old.life = 2.6; else U.toasts.push({ t: t, life: 2.6 }); }; // the same notice never stacks
   function wrap(t, maxW, size) { var cx = G.cx; cx.font = size + 'px "Trebuchet MS",sans-serif'; var out = [], line = ''; t.split(' ').forEach(function (w) { var tt = line ? line + ' ' + w : w; if (cx.measureText(tt).width > maxW) { out.push(line); line = w; } else line = tt; }); out.push(line); return out; }
   U.update = function (dt) {
     U.toasts.forEach(function (t) { t.life -= dt; }); U.toasts = U.toasts.filter(function (t) { return t.life > 0; });
@@ -2591,6 +2591,9 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   }
   var SL = null; // painted sword swings for all four facings (art/hd/kael/kael_slash)
   function getSlash() { if (SL) return SL; var d = window.EV_HDART && EV_HDART.kael_slash; if (!d) return null; SL = { im: new Image(), meta: d.meta }; SL.im.src = d.src; return SL; }
+  var WK = null; function getWalk() { if (WK) return WK; var d = window.EV_HDART && EV_HDART.kael_walk; if (!d) return null; WK = { im: new Image(), meta: d.meta }; WK.im.src = d.src; return WK; }
+  // standing and walking use the painted 8-frame cycle (the other poses keep their own sheet)
+  function walking(e) { return e.state !== 'attack' && e.state !== 'roll' && e.state !== 'hurt' && e.state !== 'hold' && !e.holdItem && !e.hdGet && !e.carry && !(e.hdPose && e.t < e.hdPoseEnd) && !W.find(function (o) { return o.kind === 'hook'; }); }
   var SINK = 3; // art px: boots sit inside the ground shadow instead of on its far edge
   function native(f) { var cx = EV.gfx.cx; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; f(cx, globalThis.EmberveilBridge92.view(EV.cam)); cx.restore(); }
   function frame(e, F) {
@@ -2668,8 +2671,12 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
           return;
         }
         if (e.state === 'attack' && e.st < 0.2 && e.dir === 'u') trail(cx, cam, e);
+        // soft contact shadow right under the boots, so he stands on the ground instead of over it
+        if (!(e.z > 0)) { cx.fillStyle = 'rgba(8,14,6,.30)'; cx.beginPath(); cx.ellipse(x, y - 1, 13, 4.5, 0, 0, 7); cx.fill(); cx.fillStyle = 'rgba(8,14,6,.22)'; cx.beginPath(); cx.ellipse(x, y - 1, 8, 3, 0, 0, 7); cx.fill(); }
         cx.globalAlpha = blink ? 0.4 : 1;
-        cx.drawImage(a.im, fi * cw, row * ch, cw, ch, x - (cw >> 1), y - m.baseline, cw, ch);
+        var wk = walking(e) ? getWalk() : null;
+        if (wk && wk.im.complete && wk.im.naturalWidth) { var wm = wk.meta, col = e.walking ? ((e.t * 13) | 0) % 8 : wm.idle[i]; cx.drawImage(wk.im, col * wm.cells[0], i * wm.cells[1], wm.cells[0], wm.cells[1], x - (wm.cells[0] >> 1), y - wm.baseline, wm.cells[0], wm.cells[1]); }
+        else cx.drawImage(a.im, fi * cw, row * ch, cw, ch, x - (cw >> 1), y - m.baseline, cw, ch);
         cx.globalAlpha = 1;
         if (e.state === 'attack' && e.st < 0.2 && e.dir !== 'u') trail(cx, cam, e);
       });
@@ -3170,8 +3177,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (!CUR) return spr.apply(this, arguments);
       // legacy grass tufts: the HD ground tiles carry their own, so the 16px ferns are not drawn (nothing cuttable is dropped)
       if (CUR.kind === 'flora' && !CUR.cuttable && /^fern2?$/.test(n)) return;
-      if (CUR.kind === 'clutter' && /_tuft\d/.test(n)) return;
-      var id = n === 'er_bridge1' ? 'hdp_br_foot' : n === 'br_wall' ? 'hdp_br_wall' : propId(n), a = id && img(id); if (!a) return spr.apply(this, arguments); /* bridges: painted footbridge and stone parapet */
+      if (CUR.kind === 'clutter' && /_(tuft|twig)\d/.test(n)) return; // (the legacy twigs read as pale blue shards on the painted ground)
+      var id = n === 'er_bridge1' ? 'hdp_br_foot' : n === 'br_wall' ? 'hdp_br_wall' : propId(n), a = id && img(id); if (!a) { if (window.EV_MISS) EV_MISS[n] = (EV_MISS[n] || 0) + 1; return spr.apply(this, arguments); } /* bridges: painted footbridge and stone parapet */
       // a fence running north-south: one picket repeated down the line (it used to draw as little sideways sections)
       if (/fence/.test(id) && n === 'fence_short' && ((o && o.sx === .7) || (CUR.kind === 'prop' && CUR.hw === 10))) {
         var rg = region();
@@ -3483,10 +3490,13 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var K = [], liq = []; for (var y = 0; y < h; y++) { K.push([]); for (var x = 0; x < w; x++) K[y].push(kindOf(M.tile(x, y))); }
     var f64 = document.createElement('canvas'); f64.width = f64.height = 64; var fg = f64.getContext('2d'); fg.imageSmoothingQuality = 'high'; fg.drawImage(img(s, 'floor_96'), 0, 0, 64, 64); /* floor_96 slabs ~48 px read 1.4x too big next to the 48 px adult: re-cut to 64 (slabs ~32) */
     g.fillStyle = g.createPattern(f64, 'repeat'); g.fillRect(0, 0, w * T, h * T);
+    // painted irregular flagstones where the set has them (no square grid); wait for the image before baking
+    var hasBig = !!(window.EV_HDDUN && EV_HDDUN[s] && EV_HDDUN[s].floor_big);
+    if (hasBig) { var fb = img(s, 'floor_big'); if (!fb) return null; g.fillStyle = g.createPattern(fb, 'repeat'); g.fillRect(0, 0, w * T, h * T); }
     // floor dressing: cinder crust patches, Thornwood roots (sparse, never on the door aisles)
     for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) { if (K[y][x] !== 'floor' || Math.abs(x - 14.5) < 2 || Math.abs(y - 8) < 1) continue; var r = hash(x, y + 77);
       if (false) { g.globalAlpha = .55; g.drawImage(img(s, 'crust_patch'), x * T - 16, y * T - 16); g.globalAlpha = 1; }
-      if (s === 'tw' && r < .018) { var ro = img(s, 'roots_' + ((r * 4000 | 0) % 8)); if (ro) { g.globalAlpha = .8; g.drawImage(ro, x * T + (T - ro.width) / 2, y * T + (T - ro.height) / 2); g.globalAlpha = 1; } } }
+      if (s === 'tw' && r < .018) { var ro = img(s, 'roots_ov_' + ((r * 4000 | 0) % 8)); if (ro) { g.globalAlpha = .8; g.drawImage(ro, x * T + (T - ro.width) / 2, y * T + (T - ro.height) / 2); g.globalAlpha = 1; } } }
     // liquids: rects drawn live (scrolling); lily pads baked into a separate overlay list
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (K[y][x] === 'water' || K[y][x] === 'lava') liq.push([x, y, K[y][x]]);
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (K[y][x] === 'ice') { var ic = img(s, 'ice_cracked_' + ((hash(x, y) * 2) | 0)) || pick(s, 'ice_cracked_0'); if (ic) g.drawImage(ic, x * T, y * T, T, T); }
@@ -3498,6 +3508,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (y === 0) n = x === 0 ? 'wall_tl' : x === w - 1 ? 'wall_tr' : 'wall_top';
       else if (y === h - 1) n = x === 0 ? 'wall_bl' : x === w - 1 ? 'wall_br' : 'wall_bottom';
       else if (x === 0) n = 'wall_left'; else if (x === w - 1) n = 'wall_right'; else n = 'wall_inner';
+      if (K[y][x] === 'hedge' && hasBig && art('hdp_tw_thorn')) continue; // thorn hedges are painted as thickets by dress()
       g.drawImage(img(s, n), x * T, y * T);
       if (K[y][x] === 'hedge' && s === 'tw') { var ov = img(s, 'roots_ov_' + ((hash(x, y) * 8) | 0)); if (ov) g.drawImage(ov, x * T + (T - ov.width) / 2, y * T + (T - ov.height) / 2); } }
     // ALttP-style north wall: cap + 2-tile face (row 0 piece, then its brick face repeated into row 1), shadow at its foot
@@ -3521,8 +3532,65 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     for (y = 1; y < h - 1; y++) [0, w - 1].forEach(function (xx) { if (wall(xx, y) || !wall(xx, y - 1)) return; var sx = xx === 0 ? 0 : xx * T, gg = g.createLinearGradient(xx === 0 ? T : xx * T, 0, xx === 0 ? 0 : (xx + 1) * T, 0); gg.addColorStop(0, 'rgba(0,0,0,.25)'); gg.addColorStop(1, 'rgba(0,0,0,.9)'); g.fillStyle = gg; g.fillRect(sx, y * T, T, T); var gl = 1; while (y + gl < h - 1 && !wall(xx, y + gl)) gl++; arch(xx === 0 ? 0 : w * T, y * T + gl * T / 2, xx === 0 ? -Math.PI / 2 : Math.PI / 2); });
     // lily pads on mire water (2x2 water blocks only)
     var lil = []; if (s === 'mire') for (y = 0; y < h - 1; y++) for (x = 0; x < w - 1; x++) if (K[y][x] === 'water' && K[y][x + 1] === 'water' && K[y + 1][x] === 'water' && K[y + 1][x + 1] === 'water' && (x + y) % 3 === 0 && hash(x, y) < .45) lil.push([x * T + 16, y * T + 16, 'lily_cluster']);
+    if (!dress(A, s, g, K)) return null; // art still decoding: bake again next frame
     return { cv: cv, liq: liq, lil: lil };
   }
+  // painted room dressing (sets that ship deco_* art): a carved medallion, root and moss growth and rubble hugging the walls,
+  // and pillars / braziers standing against the north wall, where nothing can walk
+  var DECO = ['deco_medallion', 'deco_roots', 'deco_moss', 'deco_rubble', 'deco_pillar', 'deco_brazier'];
+  function dress(A, s, g, K) {
+    if (!(window.EV_HDDUN && EV_HDDUN[s] && EV_HDDUN[s].deco_roots)) return true;
+    var D = {}, i; for (i = 0; i < DECO.length; i++) if (!(D[DECO[i]] = img(s, DECO[i]))) return false;
+    var w = K[0].length, h = K.length, seed = 0; String(A.id).split('').forEach(function (c) { seed = (seed * 31 + c.charCodeAt(0)) % 9973; });
+    var floor = function (x, y) { return K[y] && K[y][x] === 'floor'; }, isWall = function (x, y) { return !K[y] || K[y][x] === 'wall' || K[y][x] === 'hedge'; };
+    var rect = function (x0, y0, x1, y1) { for (var yy = y0; yy <= y1; yy++) for (var xx = x0; xx <= x1; xx++) if (!floor(xx, yy)) return false; return true; };
+    // flat growth is turned and resized so no two patches read as the same stamp; rubble keeps its painted lighting
+    var put = function (im, cx, cy, flip, turn, sc) { g.save(); g.translate(Math.round(cx), Math.round(cy)); if (im !== D.deco_rubble && im !== D.deco_medallion) { g.rotate(turn || 0); g.scale(sc || 1, sc || 1); } if (flip) g.scale(-1, 1); g.drawImage(im, -(im.width >> 1), -(im.height >> 1)); g.restore(); };
+    var mx = w >> 1, my = (h >> 1); if (rect(mx - 2, my - 2, mx + 1, my + 1)) put(D.deco_medallion, mx * T, my * T);
+    // root thickets where the hedges stand: rows overlap downward so a run reads as one tangled barrier
+    var thorn = art('hdp_tw_thorn'); if (!thorn) return false;
+    for (var hy = 0; hy < h; hy++) for (var hx = 0; hx < w; hx++) { if (K[hy][hx] !== 'hedge') continue;
+      var bx = hx * T + 16, by = hy * T + 16, hv = hash(hx, hy + 3);
+      g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.ellipse(bx, by + 9, 19, 9, 0, 0, 7); g.fill();
+      put(D.deco_roots, bx, by, hv > .5, ((hv * 8) | 0) * Math.PI / 4, .52);
+      [[-9, -1], [6, 8]].forEach(function (o, k) { g.save(); g.translate(bx, by + o[k ? 0 : 1] + (k ? 7 : -6)); if ((hv * 97 | 0) % 2 === k) g.scale(-1, 1); g.drawImage(thorn, -(thorn.width >> 1), -(thorn.height >> 1)); g.restore(); }); }
+    var used = [];
+    var free = function (x, y) { return used.every(function (u) { return Math.abs(u[0] - x) > 2 || Math.abs(u[1] - y) > 1; }); };
+    for (var y = 2; y < h - 1; y++) for (var x = 1; x < w - 1; x++) { // row 1 is under the north wall's face
+      if (!floor(x, y) || !free(x, y)) continue;
+      var sides = (isWall(x - 1, y) ? 1 : 0) + (isWall(x + 1, y) ? 1 : 0) + (isWall(x, y - 1) ? 1 : 0) + (isWall(x, y + 1) ? 1 : 0);
+      var r = hash(x + seed, y * 3 + 7), r2 = hash(y + seed, x * 5 + 1), flip = r2 > .5, px = x * T + 16 + (r2 - .5) * 12, py = y * T + 16;
+      var turn = ((hash(x * 7 + seed, y) * 8) | 0) * Math.PI / 4, sc = .65 + hash(y, x + seed) * .4;
+      if (sides >= 2) { put(r < .5 ? D.deco_rubble : D.deco_roots, px, py, flip, turn, sc); used.push([x, y]); }
+      else if (sides === 1 && r < .14) { put(r < .05 ? D.deco_roots : r < .10 ? D.deco_moss : D.deco_rubble, px, py, flip, turn, sc); used.push([x, y]); }
+      else if (sides === 0 && r < .009) { g.globalAlpha = .9; put(D.deco_moss, px, py, flip, turn, sc * .8); g.globalAlpha = 1; used.push([x, y]); }
+    }
+    // north wall: alternating pillars and braziers, bases on the wall foot
+    for (x = 2; x < w - 2; x += 4) {
+      var clear = [x - 1, x, x + 1].every(function (xx) { return isWall(xx, 0) && K[1] && (K[1][xx] === 'floor' || K[1][xx] === 'wall') && !(A.objects || []).some(function (o) { return Math.abs(o.x - xx - .5) < 1 && o.y < 3; }); });
+      if (!clear || Math.abs(x + .5 - mx) < 3) continue;
+      var br = ((x - 2) / 4) % 2 === 1, im = br ? D.deco_brazier : D.deco_pillar, base = 2 * T + 6;
+      if (br) { var gl = g.createRadialGradient(x * T + 16, base - 30, 4, x * T + 16, base - 20, 72); gl.addColorStop(0, 'rgba(255,170,70,.30)'); gl.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = gl; g.fillRect(x * T - 60, base - 92, 152, 150); }
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x * T + 16, base - 2, 17, 5, 0, 0, 7); g.fill();
+      g.drawImage(im, x * T + 16 - (im.width >> 1), base - im.height);
+    }
+    return true;
+  }
+  // the painted north wall is two tiles tall, so its second row is wall too: nobody walks up the brickwork.
+  // Left open: doorway columns, columns with anything placed near the top, and ice rooms (slide puzzles use that row).
+  var face = { area: null, cols: null };
+  function faceCols(A) {
+    if (face.area === A) return face.cols;
+    face.area = A; face.cols = null; var M = EV.map, W16 = EV.TILE;
+    if (!A || !setOf(A)) return null;
+    var cols = {}, x, y;
+    for (y = 0; y < M.h; y++) for (x = 0; x < M.w; x++) if (kindOf(M.ground[y][x]) === 'ice') return null;
+    for (x = 1; x < M.w - 1; x++) { var up = kindOf(M.ground[0][x]); if ((up === 'wall' || up === 'hedge') && kindOf(M.ground[1][x]) === 'floor') cols[x] = 1; }
+    (A.objects || []).forEach(function (o) { if (o.y == null || o.y >= 2.5) return; var w = o.w ? Math.ceil(o.w / W16) : 1; for (var c = Math.floor(o.x) - 1; c <= Math.floor(o.x) + w; c++) delete cols[c]; });
+    return (face.cols = cols);
+  }
+  var solid0 = EV.map.solidAt;
+  EV.map.solidAt = function (px, py) { var t = EV.TILE; if (py >= t && py < 2 * t) { var c = faceCols(EV.map.area); if (c && c[Math.floor(px / t)]) return true; } return solid0.apply(this, arguments); };
   function drawRoom() {
     var A = EV.map.area, s = setOf(A); if (!s) return;
     if (cache.area !== A) { var b = bake(A, s); if (!b) return; cache = { area: A, cv: b.cv, liq: b.liq, lil: b.lil, s: s }; }
@@ -5325,6 +5393,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if ((m = /^cl_([a-z]+)_([a-z]+)\d$/.exec(n))) {
       if (P.propId && P.propId(n)) return null;
       if (m[2] === 'tall') return m[1] === 'mirelake' ? 'reeds_s' : m[1] === 'amberfield' ? 'drytuft' : null;
+      if (m[2] === 'twig' && !/frost|snow|pale/.test(m[1])) return 'twig_brown'; // the white twig is frost art
       return CLUTTER[m[2]] || null;
     }
     return null;
@@ -16975,7 +17044,7 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
 
 // ===== Placement fixes near the start: the cave arch stood in the East Road, the dog bed sat on a bed =====
 (function () {
-  var MOVE = { eastroad: [['k', 'cavemouth', 12.6, 5.6]], kael_home: [['p', 'er_dogbed', 8.2, 4]] };
+  var MOVE = { eastroad: [['k', 'cavemouth', 12.6, 5.6]], thornwood: [['k', 'cavemouth', 28.5, 5.9]], kael_home: [['p', 'er_dogbed', 8.2, 4]] };
   var _g = EV.AREAS.get;
   EV.AREAS.get = function (id) {
     var A = _g.apply(this, arguments);
