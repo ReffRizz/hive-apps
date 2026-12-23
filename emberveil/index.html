@@ -17946,8 +17946,8 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
 
     SCREEN.Bestiary = function (m, L, y0) {
       var s = S(); if (!L.length) return void para('Fight something and Fennick will write it down.', CX + 6, y0 + 10, CW, 18, '#c5cbe8');
-      list(L.length, m.sel, CX, y0, 262, 31, 8, function (i, x, y, w) { var d = EV.ENEMIES.all[L[i]] || { name: L[i] }; txt(clip(d.name || L[i], w - 54, 15), x + 8, y + 6, 15, '#ffc0b0'); txt('x' + s.best[L[i]].n, x + w - 8, y + 6, 15, '#eef0ff', 'right'); }, false);
-      var id = L[m.sel], d = EV.ENEMIES.all[id], px = CX + 270, pw = CX + CW - px; if (!d) return;
+      list(L.length, m.sel, CX, y0, 262, 31, 8, function (i, x, y, w) { var d = EV.ENEMIES.all[L[i]] || (EV.BOSSES && EV.BOSSES.all[L[i]]) || { name: L[i] }; txt(clip(d.name || L[i], w - 54, 15), x + 8, y + 6, 15, '#ffc0b0'); txt('x' + s.best[L[i]].n, x + w - 8, y + 6, 15, '#eef0ff', 'right'); }, false);
+      var id = L[m.sel], d = EV.ENEMIES.all[id] || (EV.BOSSES && EV.BOSSES.all[id]), px = CX + 270, pw = CX + CW - px; if (!d) return;
       box(px, y0, pw, 250, 'rgba(0,0,0,.3)', 'rgba(255,220,150,.3)');
       var key = EV.HDP.enemyKey && EV.HDP.enemyKey(d), an = key && window.EV_HDANIM && EV_HDANIM[key + '_down'], a = an ? load('an/' + key, an.src) : key ? load('en/' + key, window.EV_HDENEMIES && EV_HDENEMIES[key + '_down']) : null;
       if (a) { var fw = an ? an.meta.fw : a.width, k = Math.min(3, 110 / a.height, (pw - 30) / fw), f = an ? ((EV.game.t * 6) | 0) % an.meta.n : 0; cx.imageSmoothingEnabled = false; cx.drawImage(a, f * fw, 0, fw, a.height, px + pw / 2 - fw * k / 2, y0 + 126 - a.height * k, fw * k, a.height * k); }
@@ -18252,6 +18252,7 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
     if (banner) banner.remove();
     var b = banner = el('div', 'position:fixed;left:50%;top:max(12px,10vh);transform:translateX(-50%);z-index:7;pointer-events:none;white-space:nowrap;padding:.15em 1.2em .25em;color:#ffdf8e;font-size:clamp(24px,8vh,48px);background:linear-gradient(90deg,transparent,rgba(12,8,6,.88) 18%,rgba(12,8,6,.88) 82%,transparent);text-shadow:0 2px 0 #000;opacity:0;transition:opacity .5s;font-family:' + FONT, p.t);
     b.id = 'evIntroBanner'; document.body.appendChild(b); b.offsetWidth; b.style.opacity = '1';
+    (function poll() { if (!b.parentNode) return; if (EV.ui.busy()) return b.remove(); requestAnimationFrame(poll); })(); // never over a menu or a conversation
     setTimeout(function () { b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 600); }, 2200);
   }
   addEventListener('keydown', function (e) { if (!card) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) dismiss(); }, true);
