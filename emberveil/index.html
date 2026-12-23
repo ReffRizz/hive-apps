@@ -10756,7 +10756,7 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
   (EV.story.beats || []).forEach(function (b) { if (b.id === '1a') { b.if = function () { return !!S().map.lamp_tower; }; Object.defineProperty(b, 'steps', { get: MASK1 }); } }); /* mid Area 1: as soon as the tower is lit (also fired live by the tower trigger above) */
   // scripts
   EV.SCRIPTS.register('jf_dream', { steps: [{ wait: .6 }, { say: [{ text: 'You are dreaming. You know you are dreaming, the way you always do here.' }, { text: 'Corwin\'s shed. Moonlight through the slats. Rows of jars on the shelf.' }, { text: 'One of them is glowing.' }] }] });
-  EV.SCRIPTS.register('jf_wake', { steps: [{ say: [{ text: 'The glass cracks. A blue spark bursts free — and you wake with a start.' }] }, { call: function () { F().prologue_dream = 1; EV.time.set(19.3); /* focus 2: 18.4 read as full daylight */ F().round = 1; } }, { warp: ['hearthmoor', 10, 7] }, { wait: .8 },
+  EV.SCRIPTS.register('jf_wake', { steps: [{ say: [{ text: 'The glass cracks. A blue spark bursts free — and you wake with a start.' }] }, { call: function () { F().prologue_dream = 1; EV.time.set(19.3); /* focus 2: 18.4 read as full daylight */ F().round = 1; } }, { warp: ['hearthmoor', 6.5, 11.5] }, { wait: .8 },
     { say: [say('Kael', 'Dusk already? I slept the whole afternoon...', 'p_kael'), say('Corwin', 'There you are. Lamp time, lad. Fetch the pole, walk the round with me. Five lamps — you know the way.', 'p_corwin'), { text: 'Light each lamp in turn: walk up and press {interact}.' }] }] });
   EV.SCRIPTS.register('jf_night', { steps: [{ call: function () { EV.game.fading = { to: 'hearthmoor', x: 12 * 16 + 8, y: 7 * 16 + 8, t: 0 }; } }, { wait: .9 }, { call: function () { F().prologue = 1; F().round = 0; EV.time.set(7.5); } }, { say: [{ text: 'That night you dream of a spark tapping at glass. In the morning, the sun comes up strange.' }] }, 'intro'] });
   var _sr = EV.script.run; EV.script.run = function (steps, done) { if (typeof steps === 'string' && EV.SCRIPTS.all[steps]) steps = EV.SCRIPTS.all[steps].steps; if (Array.isArray(steps) && steps.indexOf('intro') >= 0) { var st = steps.filter(function (x) { return x !== 'intro'; }); return _sr.call(EV.script, st, function () { _sr.call(EV.script, 'intro', done); }); } return _sr.apply(EV.script, arguments); };
@@ -18481,6 +18481,30 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
     var A = get.apply(this, arguments);
     if (A && A.pid === 'L_6_2' && !A._c99) { A._c99 = 1; (A.objects || []).forEach(function (o) { if (o.k === 'cavemouth' && o.cave === 'cv_kf_brothers') o.y += 3; }); }
     return A;
+  };
+})();
+
+// Safety net: if Kael is ever standing inside a building (a scene that drops him there, or a save made there), step him
+// out to the nearest open ground. During play only building footprints count, so water, ledges and walls behave as before; the first
+// check after arriving somewhere also frees him from any solid tile (a doorway that leads into a wall).
+(function () {
+  var t = 0, area = null, upd = EV.game.update;
+  function open(M, x, y) { return x >= 0 && y >= 0 && x < M.w && y < M.h && !M.solidAt(x * 16 + 8, y * 16 + 8); }
+  function roomy(M, x, y) { // not a pocket: at least 40 tiles can be walked from here
+    var q = [[x, y]], seen = {}; seen[x + ',' + y] = 1;
+    for (var i = 0; i < q.length && q.length < 40; i++) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var a = q[i][0] + d[0], b = q[i][1] + d[1]; if (!seen[a + ',' + b] && open(M, a, b)) { seen[a + ',' + b] = 1; q.push([a, b]); } });
+    return q.length >= 40;
+  }
+  function free(p, landing) {
+    var M = EV.map, tx = Math.floor(p.x / 16), ty = Math.floor(p.y / 16); if (!(M.solidExtra && M.solidExtra[tx + ',' + ty]) && !(landing && !open(M, tx, ty))) return;
+    for (var r = 1; r < 16; r++) { var best = null, bd = 1e9;
+      for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) { var x = tx + dx, y = ty + dy, d = dx * dx + dy * dy + (dy > 0 ? 0 : 100); /* prefer the doorstep side, never up behind the roof */ if (Math.max(Math.abs(dx), Math.abs(dy)) === r && d < bd && open(M, x, y) && roomy(M, x, y)) { best = [x, y]; bd = d; } }
+      if (best) { p.x = best[0] * 16 + 8; p.y = best[1] * 16 + 8; if (EV.cam.snap) EV.cam.snap(p); return; } }
+  }
+  EV.game.update = function (dt) {
+    var r = upd.apply(this, arguments); t += dt;
+    if (t > .5 && EV.game.mode === 'play' && !EV.game.fading && EV.world.player) { t = 0; var fresh = EV.map.area !== area; area = EV.map.area; try { free(EV.world.player, fresh); } catch (e) { console.warn('unstick', e); } }
+    return r;
   };
 })();
 
