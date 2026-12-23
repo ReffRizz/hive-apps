@@ -2701,7 +2701,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   var P = EV.HDP; if (!P) return;
   var T = 32, BR = globalThis.EmberveilBridge92, B89 = globalThis.EmberveilBuilding89;
   // legacy terrain id -> HD tile name
-  P.GROUND_MAP = { road: 'cobble', setts: 'cobble', plazap: 'plaza', water: 'tw_water' };
+  P.GROUND_MAP = { road: 'cobble', setts: 'cobble', plazap: 'plaza', water: 'tw_water', water_w: 'tw_water' };
   // authored towns (data/28b_towns.js) relabel paving as 'royal'; their clay grid keeps '=' setts and 'P' plaza
   P.GROUND_CLAY = { '=': 'cobble', 'P': 'plaza' };
   function classify(A, x, y) { var TW = EV.TOWNS && A.pid && EV.TOWNS[A.pid], g = TW && TW.clay && TW.clay.g;
@@ -2810,6 +2810,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var wc = wetCells(A), wet = wc.wet, deck = wc.deck, under = wc.under;
     var near = function (x, y, a) { for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[Y * w + X]) return true; } return false; };
     if (!wc.any) return;
+    var coast = /sand/.test(String(A.legend && (A.legend['.'] || A.legend.default) || '')); /* sandy banks, and no lily pads on the sea or in the desert */
     var at = function (X, Y) { X = X < 0 ? 0 : X >= w ? w - 1 : X; Y = Y < 0 ? 0 : Y >= h ? h - 1 : Y; return wet[Y * w + X] ? 1 : 0; };
     var tc = document.createElement('canvas'); tc.width = im.naturalWidth; tc.height = im.naturalHeight; var tg = tc.getContext('2d', { willReadFrequently: true }); tg.drawImage(im, 0, 0); var tp = tg.getImageData(0, 0, tc.width, tc.height).data, tw = tc.width, th = tc.height;
     var lay = document.createElement('canvas'); lay.width = W; lay.height = H; var lg = lay.getContext('2d'), out = lg.createImageData(W, H), O = out.data;
@@ -2818,11 +2819,14 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if ((deck[y * w + x] && !wade) || under[y * w + x] || (cn && cn !== 'tw_water') || !near(x, y, wet)) continue; /* never paint water over a road or a real deck */
       for (var py = y * T; py < (y + 1) * T; py++) for (var px = x * T; px < (x + 1) * T; px++) {
         if (under[(py / T | 0) * w + (px / T | 0)]) continue; /* the road deck is already painted there */
-        var f = field(at, px, py);
-        if (f < .34) continue;
+        var f = field(at, px, py), corner = f < .34;
+        if (corner && wet[(py / T | 0) * w + (px / T | 0)] !== 1) continue; /* inside a water cell the old square water must not peek past the bank */
         var o = (py * W + px) * 4, t = ((py % th) * tw + px % tw) * 4, n = h2(px >> 1, py >> 1, 11);
-        if (f < .5) { // earth bank: grassy lip, then dark wet soil at the water line
-          var k = (f - .34) / .16; O[o] = 112 - 52 * k + n * 18; O[o + 1] = 98 - 50 * k + n * 14; O[o + 2] = 52 - 24 * k + n * 8; O[o + 3] = f < .38 ? 150 : 255; continue; }
+        if (f < .5) { // earth bank: grassy lip, then dark wet soil at the water line (on a beach: dry sand darkening to wet sand)
+          var k = corner ? 0 : (f - .34) / .16;
+          if (coast) { O[o] = 214 - 78 * k + n * 14; O[o + 1] = 184 - 76 * k + n * 12; O[o + 2] = 128 - 56 * k + n * 9; }
+          else { O[o] = 112 - 52 * k + n * 18; O[o + 1] = 98 - 50 * k + n * 14; O[o + 2] = 52 - 24 * k + n * 8; }
+          O[o + 3] = !corner && f < .38 ? 150 : 255; continue; }
         var r = tp[t], gg = tp[t + 1], b = tp[t + 2];
         if (f < .535 && vn(px / 7 + fr * 3, py / 7, 13) > .42) { r = 186; gg = 226; b = 214; } // broken foam line
         else if (f < .56) { var q = f < .535 ? .45 : .25; r = r * (1 - q) + 36 * q; gg = gg * (1 - q) + 62 * q; b = b * (1 - q) + 64 * q; } // shadow under the bank
@@ -2834,7 +2838,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     if (st) for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (String(A.legend && A.legend[M.ground[y][x]] || M.ground[y][x]) === 'ford') g.drawImage(EV.assets.pages[st[0]], st[1], st[2], st[3], st[4], x * T, y * T, T, T);
     // a few lily pads, well inside the water
     var pads = ['deco_g2_lily_a', 'deco_g2_lily_b'].map(function (n) { var d = window.EV_HDART && EV_HDART[n]; if (!d) return null; var t = TI[n]; if (!t) { t = TI[n] = new Image(); t.src = d.src; } return t.complete && t.naturalWidth ? t : null; });
-    if (pads[0] && pads[1]) for (y = 0; y < h; y++) for (x = 0; x < w; x++) { if (wet[y * w + x] !== 1 || h2(x, y, 21) > .16) continue; var cx = x * T + 8 + h2(x, y, 22) * 16, cy = y * T + 8 + h2(x, y, 23) * 16; if (field(at, cx | 0, cy | 0) < .86) continue; var pd = pads[h2(x, y, 24) < .5 ? 0 : 1]; g.drawImage(pd, Math.round(cx - pd.naturalWidth / 2), Math.round(cy - pd.naturalHeight / 2)); }
+    if (!coast && pads[0] && pads[1]) for (y = 0; y < h; y++) for (x = 0; x < w; x++) { if (wet[y * w + x] !== 1 || h2(x, y, 21) > .16) continue; var cx = x * T + 8 + h2(x, y, 22) * 16, cy = y * T + 8 + h2(x, y, 23) * 16; if (field(at, cx | 0, cy | 0) < .86) continue; var pd = pads[h2(x, y, 24) < .5 ? 0 : 1]; g.drawImage(pd, Math.round(cx - pd.naturalWidth / 2), Math.round(cy - pd.naturalHeight / 2)); }
   }
   function* buildGround(A, fr) { // generator: yields when the frame's slice is spent (src/17w_hd_slice.js)
     var M = EV.map, w = M.w, h = M.h, used = {};
@@ -4502,7 +4506,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     var seed = A.id.length * 31 + A.id.charCodeAt(2), so = yield* softOwnerG(typ, w, h, seed), own = so.own, sc0 = so.score;
     var liq = L.liqM, fo = L.forest, fm = L.faceM, ashI = idx.ash == null ? -9 : idx.ash, wheatI = idx.wheat == null ? -9 : idx.wheat, iceI = idx.ice == null ? -9 : idx.ice;
     for (var ny = 0; ny < H; ny++) { if ((ny & 15) === 15 && P.over()) yield; for (var nx = 0; nx < W; nx++) { var di0 = ny * W + nx, t = own[di0]; if (t < 0) continue;
-      var lo = (ny / R | 0) * PW + (nx / R | 0); if ((liq[lo] && liq[lo] !== 3) || (fo && fo[lo]) || fm[lo]) continue; // 3 = ice: HD tile replaces it
+      var lo = (ny / R | 0) * PW + (nx / R | 0); if ((liq[lo] && liq[lo] !== 3 && !(bank && liq[lo] === 1 && typ[(ny / T | 0) * w + (nx / T | 0)] >= 0)) || (fo && fo[lo]) || fm[lo]) continue; // 3 = ice: HD tile replaces it. With painted banks, land cells are painted right up to them (the old square water must not peek)
       if (bank && bank(nx, ny)) continue;
       var tp = TP[t], si = ((ny % tp.h) * tp.w + nx % tp.w) * 4, di = di0 * 4, lw = t === ashI ? .4 : 1; // ash: lighter grade so it reads above basalt
       var rim = (t === wheatI || t === iceI) && sc0[di0] < 155 ? .82 : 1; // darker edge round fields and ponds
