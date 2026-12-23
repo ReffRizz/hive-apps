@@ -3638,7 +3638,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       else if (sides === 0 && r < .009) { g.globalAlpha = .9; put(D.deco_moss, px, py, flip, turn, sc * .8); g.globalAlpha = 1; used.push([x, y]); }
     }
     // north wall: alternating pillars and braziers, bases on the wall foot
-    for (x = 2; x < w - 2; x += 4) {
+    for (x = 2; x < w - 2 && !P.deep17y; x += 4) { // 17y stands its own pillars on the taller wall
       var clear = [x - 1, x, x + 1].every(function (xx) { return isWall(xx, 0) && K[1] && (K[1][xx] === 'floor' || K[1][xx] === 'wall') && !(A.objects || []).some(function (o) { return Math.abs(o.x - xx - .5) < 1 && o.y < 3; }); });
       if (!clear || Math.abs(x + .5 - mx) < 3) continue;
       var br = ((x - 2) / 4) % 2 === 1, im = br ? D.deco_brazier : D.deco_pillar, base = 2 * T + 6;
@@ -5526,9 +5526,19 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   var ENT = { abbey: 'ent_abbey', obs: 'ent_obs', mine: 'ent_mine', spire: 'ent_spire', watch: 'ent_watch', hive: 'ent_hive', forge: 'ent_forge', cath: 'ent_cath', crypt: 'ent_crypt', fort: 'ent_fort', gallows: 'ent_gallows', mirror: 'ent_mirror' };
   var BIG = { ink_house: 32, ink_tower: 24, pale_hut: 30, forge_ruin: 46, ash_mill: 26, ash_stall: 32, dead_stall: 36, ash_well: 24, glass_temple: 40, glass_temple_c: 40 };
   var BASE = { ent_mine: 14 }; // native px the art hangs below the doorstep (the mine's rails run on past it)
-  function entrance(e, id) {
-    var old = e.draw; e._ent17u = id; e.sortOff = 0;
-    e.draw = function () { if (!blit(id, e.x, e.y + 2, { dy: BASE[id] || 0 }) && old) old.apply(this, arguments); };
+  // entrances stand half again as large as the sheet art, so the doorway towers over Kael (scaled once, smoothly)
+  var UP = 1.5, TEMPLE_UP = 1.7, big = {};
+  function enlarged(id, k) {
+    var key = id + '*' + k, c = big[key]; if (c) return c; var im = img(id); if (!im) return null;
+    c = big[key] = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c;
+  }
+  function entrance(e, id, k) {
+    var old = e.draw; e._ent17u = id; e._up17u = k = k || UP; e.sortOff = 0;
+    e.draw = function () {
+      var im = enlarged(id, k); if (!im) { if (old) old.apply(this, arguments); return; }
+      native(function (cx, cam) { cx.drawImage(im, Math.round(e.x * 2 - cam.x) - (im.width >> 1), Math.round((e.y + 2) * 2 - cam.y) - im.height + Math.round((BASE[id] || 0) * k)); });
+    };
   }
   function walkable(A, M) {
     var T = 16, W = M.w, H = M.h, E = A.elev, seen = {}, q = [], p = EV.world.player;
@@ -5569,15 +5579,22 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       // a town layer may have cleared the old prop away (Solmere): the doorway still needs its front
       if (!w) { w = EV.world.spawn('hdent17u', { x: x.x, y: x.y - 6.4 }); ents.push(w); }
       if (w && !w._ent17u) entrance(w, ENT[m[1]]);
+      x.hw17u = 1;
+    });
+    // Veilkeeper temples: the shrine over their warp, enlarged the same way
+    ents.forEach(function (x) {
+      if (x.dead || x.kind !== 'exit' || !/^tp_/.test(x._to17u || '')) return;
+      var w = ents.filter(function (o) { return o.kind === 'wprop' && !o.dead && Math.abs(o.x - x.x) < 2 && Math.abs(o.y - (x.y - 9.6)) < 3; })[0];
+      if (w && !w._ent17u) entrance(w, 'shrine', TEMPLE_UP);
     });
     var list = ents.filter(function (e) { return !e.dead && e._ent17u; });
     list.forEach(function (e) {
       EV.world.ents.concat(EV.world.add || []).forEach(function (o) {
         if (o === e || o.dead || o._ent17u || !DECOR[o.kind] || o.interact) return;
-        if (Math.abs(o.x - e.x) < 46 && o.y - e.y > -56 && o.y - e.y < 26) o.dead = true;
+        if (Math.abs(o.x - e.x) < 64 && o.y - e.y > -84 && o.y - e.y < 26) o.dead = true;
       });
       e.solid = false; // the legacy footprint is replaced by the tiles below
-      e._tiles17u = footprint(A, e);
+      e._tiles17u = footprint(A, e, e._ent17u === 'shrine' ? 32 : 58, e._ent17u === 'shrine' ? 36 : 60);
     });
     // painted buildings stand taller and wider than the old sprites did
     ents.forEach(function (e) { if (!e.dead && e._big17u) e._tiles17u = footprint(A, e, BIG[e._big17u], 28); });
@@ -6527,7 +6544,8 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
 (function () {
   var P = EV.HDP; if (!P || typeof CanvasRenderingContext2D === 'undefined') return;
   var K = 2, main = null, H = EV.HD2 = { on: false, k: K };
-  try { if (/[?&]k=1/.test(location.search)) return; } catch (e) { }
+  var forced = false;
+  try { if (/[?&]k=1/.test(location.search)) return; forced = /[?&]k=2/.test(location.search); if (!forced && localStorage.getItem('ev_k1') === '1') return; } catch (e) { }
   var proto = CanvasRenderingContext2D.prototype, draw = proto.drawImage, TW = new Map(), IM = {};
   // key "art:<id>" | "card:<id>:<layer>" | "chars:<name>" | "ui:<name>" -> decoded twin image (or null)
   function twin(key) {
@@ -6577,15 +6595,250 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     };
     g.resetTransform = function () { st.call(g, K, 0, 0, K, 0, 0); };
     g.getTransform = function () { var m = gt.call(g); return new DOMMatrix([m.a / K, m.b / K, m.c / K, m.d / K, m.e / K, m.f / K]); };
+    H.drop = function () { K = 1; H.on = false; wd.set.call(cv, W); hd.set.call(cv, Hh); base(); };
     g.__hd2 = true; base(); return g;
   };
+  // a phone that cannot keep up drops back to the 1x picture by itself (and stays there; ?k=2 brings it back)
+  function watch() {
+    var slow = 0, t = setInterval(function () {
+      if (!H.on) return clearInterval(t);
+      if (document.hidden || !EV.loop || EV.game.mode !== 'play' || EV.game.fading || EV.ui.busy()) { slow = 0; return; }
+      var f = EV.loop.fps; slow = f > 5 && f < 45 ? slow + 1 : 0;
+      if (slow >= 5) { try { localStorage.setItem('ev_k1', '1'); } catch (e) { } H.drop(); clearInterval(t); }
+    }, 1500);
+  }
   var inst = P.install;
   P.install = function () {
     var r = inst.apply(this, arguments), init = EV.gfx.init;
     EV.gfx.init = function (canvas) {
       init.apply(this, arguments);
-      try { index(); H.upscale(canvas, canvas.width, canvas.height); main = canvas; H.on = true; } catch (e) { console.warn('HD2 off', e); }
+      try { index(); H.upscale(canvas, canvas.width, canvas.height); main = canvas; H.on = true; if (!forced) watch(); } catch (e) { console.warn('HD2 off', e); }
     };
+    return r;
+  };
+})();
+
+// ===== HD play mode: dungeons and temples in depth =====
+// Runs over the room shells of 17i / 17u_hd_world_rooms. Every wall gets a tall painted face seen at an angle (mitred
+// corners, a coping rim, cast shadows), the doorways are twice life size, interior walls stand up as blocks, and quiet
+// rooms get free-standing flames. Art is the kit's own painted pieces; code only tiles, turns, shades and lights them.
+// The camera may look 48 / 32 / 48 px (world units) past the room so the walls have somewhere to stand.
+(function () {
+  var P = EV.HDP; if (!P) return;
+  var T = 32, F = 96, D = 128, M = 96, ims = {};
+  var SKIP = { dream: 1, arena: 1, cave: 1, cave_ice: 1, cave_lava: 1 };
+  function setName(A) {
+    if (!A || !window.EV_HDDUN) return null; var s = P.kits17u && P.kits17u.kitOf(A);
+    if (!s) s = A.dungeon && P.HDDUNSET && P.HDDUNSET[A.dungeon];
+    return s && !SKIP[s] && EV_HDDUN[s] ? s : null;
+  }
+  function img(s, n) { var k = s + '/' + n, a = ims[k]; if (a === undefined) { var src = window.EV_HDDUN && EV_HDDUN[s] && EV_HDDUN[s][n]; a = ims[k] = src ? new Image() : null; if (a) a.src = src; } return a && a.complete && a.naturalWidth ? a : null; }
+  function has(s, n) { return !!(window.EV_HDDUN && EV_HDDUN[s] && EV_HDDUN[s][n]); }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
+  function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  var DARK = { tw: '#121410', cinder: '#160e12', mire: '#0b1412', coral: '#14100e', frost: '#14222e', sun: '#2a1a0c', sky: '#3a3440', sol: '#161008', watch: '#101216', hollow: '#0e0a16', hive: '#160e0c', cath: '#090b16', gallows: '#0e0d10', mirror: '#263040', temple: '#1c2030' };
+
+  // ---------- side doorways are three tiles, so they read as tall as the north one ----------
+  function widen(A) {
+    if (!A || A._wide17y || !A.ground || !(A.dungeon || /^tp_/.test(A.id || ''))) return; A._wide17y = 1;
+    var g = A.ground.map(function (r) { return r.split(''); }), h = g.length, w = g[0].length, done = [];
+    [0, w - 1].forEach(function (x) { for (var y = 2; y < h - 2; y++) if (g[y][x] !== '#' && g[y - 1][x] === '#' && g[y + 1][x] === '#') done.push([x, y, g[y][x]]); });
+    done.forEach(function (d) { g[d[1] - 1][d[0]] = g[d[1] + 1][d[0]] = d[2]; });
+    A.ground = g.map(function (r) { return r.join(''); });
+    (A.objects || []).forEach(function (o) {
+      var side = o.x != null && (o.x < 1 || o.x > w - 2), ny = o.y != null && Math.abs(o.y - 8) < 1;
+      if (!side || !ny) return; if (o.k === 'exit') o.h = 22; if (o.k === 'lock') o.hh = 24;
+    });
+  }
+
+  // ---------- wall textures ----------
+  // a wall face 96 px tall, foot at the bottom
+  function faceTex(s, len, seed) {
+    var C = canvas(len, F), g = C[1], x, y, kit = has(s, 'k_face0'); g.fillStyle = DARK[s]; g.fillRect(0, 0, len, F);
+    if (kit) {
+      var faces = [img(s, 'k_face0'), img(s, 'k_face1'), img(s, 'k_face2')], i = 0; if (!faces[0]) return null;
+      for (x = 0; x < len; i++) { var im = faces[i % 3 === 2 ? 1 + (hash(i, seed) > .5 ? 1 : 0) : 0] || faces[0]; g.drawImage(im, 0, 0, im.width, 32, x, 0, im.width, 32); g.drawImage(im, x, F - im.height); x += im.width; }
+    } else {
+      var wt = img(s, 'wall_top'); if (!wt) return null;
+      for (x = 0; x < len; x += T) { for (y = F - 24; y > -24; y -= 24) g.drawImage(wt, 0, 8, T, 24, x, y, T, 24); g.drawImage(wt, 0, 0, T, 10, x, 0, T, 10); }
+    }
+    var gr = g.createLinearGradient(0, 0, 0, F); gr.addColorStop(0, 'rgba(255,240,205,.10)'); gr.addColorStop(.45, 'rgba(0,0,0,0)'); gr.addColorStop(.86, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = gr; g.fillRect(0, 0, len, F);
+    return C[0];
+  }
+  // the coping seen from above: a 16 px painted rim
+  function capTex(s, len) {
+    var C = canvas(len, 16), g = C[1], x, k = has(s, 'k_cap') && img(s, 'k_cap'), wt = !k && img(s, 'wall_top'); if (!k && !wt) return null;
+    for (x = 0; x < len; x += k ? k.width : T) if (k) g.drawImage(k, x, 0); else { g.drawImage(wt, 0, 0, T, 8, x, 0, T, 8); g.drawImage(wt, 0, 0, T, 8, x, 8, T, 8); }
+    g.fillStyle = 'rgba(255,240,205,.16)'; g.fillRect(0, 14, len, 2);
+    return C[0];
+  }
+  // a doorway at twice life size, widened to `open` px of dark by repeating the middle of the lintel
+  function doorTex(s, name, open) {
+    var im = img(s, name); if (!im) return null; var w = im.width, h = im.height;
+    var probe = canvas(w, h); probe[1].drawImage(img(s, 'door_open') || im, 0, 0);
+    var o = img(s, 'door_open') || im, ow = Math.min(o.width, w), px = probe[1].getImageData(0, 0, ow, Math.min(o.height, h)).data, row = Math.floor(Math.min(o.height, h) * .66), c = ow >> 1, run = 0;
+    function dark(x) { var i = (row * ow + x) * 4; return px[i + 3] > 128 && px[i] + px[i + 1] + px[i + 2] < 165; }
+    while (c - run - 1 > 0 && c + run + 1 < ow && dark(c - run - 1) && dark(c + run + 1)) run++;
+    var extra = Math.max(0, Math.min(48, open - 4 * run)), C = canvas(w * 2 + extra, h * 2), g = C[1], mid = w >> 1;
+    g.drawImage(im, 0, 0, mid, h, 0, 0, mid * 2, h * 2);
+    for (var x = 0, n = 0; x < extra; x += 12, n++) { var sw = Math.min(12, extra - x); g.save(); g.translate(mid * 2 + x, 0); if (n % 2) { g.translate(sw, 0); g.scale(-1, 1); } g.drawImage(im, mid - 3, 0, sw / 2, h, 0, 0, sw, h * 2); g.restore(); }
+    g.drawImage(im, mid, 0, w - mid, h, mid * 2 + extra, 0, (w - mid) * 2, h * 2);
+    return C[0];
+  }
+  var doors = {};
+  function door(s, name, side) { var k = s + name + side, c = doors[k]; if (!c) { c = doorTex(s, name, side ? 84 : 64); if (c) doors[k] = c; } return c; }
+  // stand a doorway on the floor edge of side n / s / w / e, at (x, y) room px, the frame reaching outward into the wall
+  var ANG = { n: 0, s: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 };
+  function putDoor(g, im, side, x, y) { g.save(); g.translate(x, y); g.rotate(ANG[side]); g.drawImage(im, -Math.round(im.width / 2), -im.height); g.restore(); }
+
+  // ---------- the shell ----------
+  function openings(Ks, w, h) {
+    var out = [];
+    function run(side, len, open) { for (var i = 1; i < len - 1; i++) if (open(i) && !open(i - 1)) { var j = i; while (j < len - 1 && open(j)) j++; out.push({ side: side, a: i, n: j - i }); i = j; } }
+    run('n', w, function (x) { return Ks[0][x] !== 'wall'; }); run('s', w, function (x) { return Ks[h - 1][x] !== 'wall'; });
+    run('w', h, function (y) { return Ks[y][0] !== 'wall'; }); run('e', h, function (y) { return Ks[y][w - 1] !== 'wall'; });
+    return out;
+  }
+  function doorSpot(o, W, H) { var c = (o.a + o.n / 2) * T; return o.side === 'n' ? [c, 2 * T] : o.side === 's' ? [c, H - T] : o.side === 'w' ? [T, c] : [W - T, c]; }
+  function poly(g, p) { g.beginPath(); g.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }
+  function fade(g, x, y, w, h, dx, dy, a) { var x1 = dx < 0 ? x + w : x, y1 = dy < 0 ? y + h : y, gr = g.createLinearGradient(x1, y1, x1 + dx * w, y1 + dy * h); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+  function glow(g, x, y, r, col) { var gr = g.createRadialGradient(x, y, 3, x, y, r); gr.addColorStop(0, col + '.34)'); gr.addColorStop(1, col + '0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  function flameArt(s) { return has(s, 'brazier_lit') ? img(s, 'brazier_lit') : img(s, 'torch_lit') || img('tw', 'torch_lit'); }
+  function bake(A, s) {
+    var Mp = EV.map, w = Mp.w, h = Mp.h, W = w * T, H = h * T, x, y;
+    var Ks = []; for (y = 0; y < h; y++) { Ks.push([]); for (x = 0; x < w; x++) { var id = Mp.tile(x, y), d = EV.TILES.all[id] || {}; Ks[y].push(/hedge/.test(id) ? 'hedge' : /water|lava|pit/.test(id) ? 'liq' : /wall/.test(id) || d.solid ? 'wall' : 'floor'); } }
+    var north = faceTex(s, W + 128, 1), south = faceTex(s, W + 128, 2), west = faceTex(s, H + 96, 3), east = faceTex(s, H + 96, 4), cw = capTex(s, W + 192), ch = capTex(s, H + 192), inner = faceTex(s, T, 5);
+    if (!north || !cw) return null;
+    var ops = openings(Ks, w, h), dn = door(s, 'door_open', 0), ds = door(s, 'door_open', 1); if (ops.length && (!dn || !ds)) return null;
+    var flame = flameArt(s), pil = img('tw', 'deco_pillar'); if (!flame || (s === 'tw' && !pil)) return null;
+    var C = canvas(W + 2 * M, H + 2 * M), g = C[1]; g.translate(M, M);
+    // wall mass beyond the coping
+    g.fillStyle = DARK[s]; g.beginPath(); g.rect(-M, -M, W + 2 * M, H + 2 * M); g.rect(T, 2 * T, W - 2 * T, H - 3 * T); g.fill('evenodd');
+    var sides = [
+      { poly: [-64, -32, W + 64, -32, W - T, 2 * T, T, 2 * T], tex: north, m: [1, 0, 0, 1, -64, -32], shade: 0 },
+      { poly: [-64, -32, T, 2 * T, T, H - T, -64, H + 64], tex: west, m: [0, 1, 1, 0, -64, -32], shade: .2 },
+      { poly: [W + 64, -32, W - T, 2 * T, W - T, H - T, W + 64, H + 64], tex: east, m: [0, 1, -1, 0, W + 64, -32], shade: .08 },
+      { poly: [-64, H + 64, T, H - T, W - T, H - T, W + 64, H + 64], tex: south, m: [1, 0, 0, -1, -64, H + 64], shade: .3 }
+    ];
+    sides.forEach(function (q) { g.save(); poly(g, q.poly); g.clip(); g.transform.apply(g, q.m); g.drawImage(q.tex, 0, 0); if (q.shade) { g.fillStyle = 'rgba(0,0,0,' + q.shade + ')'; g.fillRect(0, 0, q.tex.width, F); } g.restore(); });
+    // coping rim along the top of every face
+    g.drawImage(cw, -80, -48); g.save(); g.translate(0, H + 80); g.scale(1, -1); g.drawImage(cw, -80, 0); g.restore();
+    g.save(); g.transform(0, 1, 1, 0, -80, -48); g.drawImage(ch, 0, 0, H + 128, 16, 0, 0, H + 128, 16); g.restore();
+    g.save(); g.transform(0, 1, -1, 0, W + 80, -48); g.drawImage(ch, 0, 0, H + 128, 16, 0, 0, H + 128, 16); g.restore();
+    // mitred corners: a shadow line with a lit edge beside it
+    [[-80, -48, T, 2 * T], [W + 80, -48, W - T, 2 * T], [-80, H + 80, T, H - T], [W + 80, H + 80, W - T, H - T]].forEach(function (l) {
+      g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,240,205,.22)'; g.beginPath(); g.moveTo(l[0] + 3, l[1]); g.lineTo(l[2] + 3, l[3]); g.stroke(); });
+    // the walls' shadows on the floor (light from the upper left)
+    fade(g, T, 2 * T, W - 2 * T, 40, 0, 1, .62); fade(g, T, 2 * T, 36, H - 3 * T, 1, 0, .52); fade(g, W - T - 14, 2 * T, 14, H - 3 * T, -1, 0, .3); fade(g, T, H - T - 12, W - 2 * T, 12, 0, -1, .34);
+    g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(T, 2 * T - 1, W - 2 * T, 2); g.fillRect(T - 1, 2 * T, 2, H - 3 * T); g.fillRect(W - T - 1, 2 * T, 2, H - 3 * T); g.fillRect(T, H - T - 1, W - 2 * T, 2);
+    // interior walls stand up: raised top, front face, shadow to the right and below
+    var wall = function (x, y) { return x > 0 && x < w - 1 && y > 1 && y < h - 1 && Ks[y][x] === 'wall'; };
+    var top = has(s, 'wall_inner') ? img(s, 'wall_inner') : null;
+    for (y = 2; y < h - 1; y++) for (x = 1; x < w - 1; x++) if (wall(x, y)) {
+      var px = x * T, py = y * T;
+      if (!wall(x + 1, y)) fade(g, px + T, py, 18, T + (wall(x, y + 1) ? 0 : 6), 1, 0, .55);
+      if (!wall(x, y + 1)) fade(g, px + 4, py + T, T, 14, 0, 1, .6);
+      if (top) g.drawImage(top, px, py - 16, T, T); else { g.drawImage(cw, 0, 0, T, 16, px, py - 16, T, 16); g.drawImage(cw, 0, 0, T, 16, px, py, T, 16); }
+      g.fillStyle = 'rgba(255,240,205,.14)'; g.fillRect(px, py - 16, T, top ? T : T);
+      if (!wall(x, y + 1)) { g.drawImage(inner, 0, F - 24, T, 24, px, py + 8, T, 24); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(px, py + 8, T, 24); g.fillStyle = 'rgba(255,240,205,.35)'; g.fillRect(px, py + 7, T, 2); }
+      g.fillStyle = 'rgba(0,0,0,.6)'; if (!wall(x - 1, y)) g.fillRect(px, py - 16, 2, T + 16); if (!wall(x + 1, y)) g.fillRect(px + T - 2, py - 16, 2, T + 16); if (!wall(x, y - 1)) g.fillRect(px, py - 16, T, 2);
+    }
+    // pillars and sconces on the far wall, kept clear of doorways
+    var lights = [], clear = function (cx) { return ops.every(function (o) { return o.side !== 'n' || Math.abs(cx - doorSpot(o, W, H)[0]) > 112; }); };
+    var torches = EV.world.ents.concat(EV.world.add || []).filter(function (e) { return e.y < 32 && !e.dead && (e.p === 'walltorch' || e.kind === 'torch' || e.kind === 'prop'); }).map(function (e) { return e.x * 2; });
+    (A.objects || []).forEach(function (o) { if (o.x != null && o.y < 2.5 && o.k !== 'exit' && o.k !== 'lock') torches.push(o.x * T + 16); });
+    [3, 10, w - 11, w - 4].forEach(function (c, i) {
+      var cx = c * T + 16; if (!clear(cx) || cx < 80 || cx > W - 80 || torches.some(function (t) { return Math.abs(t - cx) < 60; })) return;
+      var warm = i === 1 || i === 2, im = s === 'tw' && !warm ? pil : img(s, 'torch_lit') || img('tw', 'torch_lit'); if (!im) return;
+      var iw = Math.round(im.width * 1.5), ih = Math.round(im.height * 1.5), foot = s === 'tw' && !warm ? 2 * T + 10 : 2 * T - 20;
+      if (s !== 'tw' || warm) { glow(g, cx, foot - ih + 14, 86, 'rgba(255,180,90,'); lights.push([cx / 2, (foot - ih + 14) / 2, 30]); }
+      else { g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(cx + 6, foot - 3, 24, 8, 0, 0, 7); g.fill(); }
+      g.drawImage(im, cx - (iw >> 1), foot - ih, iw, ih);
+    });
+    // doorways
+    ops.forEach(function (o) {
+      var at = doorSpot(o, W, H), lr = o.side === 'w' || o.side === 'e', im = lr ? ds : dn;
+      putDoor(g, im, o.side, at[0], at[1]);
+      if (o.side === 'n') fade(g, at[0] - 36, at[1], 72, 18, 0, 1, .5);
+      if (o.side === 's') fade(g, at[0] - 36, at[1] - 18, 72, 18, 0, -1, .5);
+      if (lr) fade(g, o.side === 'w' ? at[0] : at[0] - 18, at[1] - 46, 18, 92, o.side === 'w' ? 1 : -1, 0, .5);
+    });
+    return { cv: C[0], lights: lights, s: s, ops: ops };
+  }
+  var cache = { area: null };
+  function draw() {
+    var A = EV.map.area, s = setName(A); if (!s) return;
+    if (cache.area !== A) { var b = bake(A, s); if (!b) return; cache = b; cache.area = A; }
+    var cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.drawImage(cache.cv, -Math.round(cam.x) - M, -Math.round(cam.y) - M); cx.restore();
+    if (EV.light) cache.lights.forEach(function (l) { EV.light.add(l[0], l[1], l[2], 'rgba(255,180,90,'); });
+  }
+  // ---------- locked and shuttered doorways ----------
+  var lockArt = {};
+  function art(n) { var a = lockArt[n]; if (!a) { var h = window.EV_HDART && EV_HDART[n]; if (!h) return null; a = lockArt[n] = new Image(); a.src = h.src; } return a.complete && a.naturalWidth ? a : null; }
+  function borderSide(e) { var Mp = EV.map; return e.y < 28 ? 'n' : e.y > Mp.h * 16 - 28 ? 's' : e.x < 24 ? 'w' : e.x > Mp.w * 16 - 24 ? 'e' : null; }
+  function seal(e, s, side, alpha, big, locked) {
+    var lr = side === 'w' || side === 'e', im = door(s, 'door_sealed', lr ? 1 : 0); if (!im) return false;
+    var Mp = EV.map, W = Mp.w * T, H = Mp.h * T, x = side === 'n' || side === 's' ? e.x * 2 : side === 'w' ? T : W - T, y = side === 'n' ? 2 * T : side === 's' ? H - T : 8.5 * T;
+    var cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    var ox = -Math.round(cam.x), oy = -Math.round(cam.y); putDoor(cx, im, side, Math.round(x) + ox, Math.round(y) + oy);
+    var key = locked && art(big ? 'hdp_lock_big' : 'hdp_lock_small');
+    if (key) { var off = 46, kx = x + (side === 'w' ? -off : side === 'e' ? off : 0), ky = y + (side === 'n' ? -off : side === 's' ? off - 8 : 0); cx.drawImage(key, Math.round(kx + ox - key.width * .75), Math.round(ky + oy - key.height * .75), Math.round(key.width * 1.5), Math.round(key.height * 1.5)); }
+    cx.restore(); return true;
+  }
+  // ---------- quiet rooms: four standing flames, so the floor is not an empty field ----------
+  function furnish() {
+    var A = EV.map.area, s = setName(A); if (!s || !A.dungeon && !/^tp_/.test(A.id || '')) return;
+    var objs = A.objects || [], Mp = EV.map;
+    if (Mp.w < 30 || Mp.h < 17 || objs.some(function (o) { return /block|plate|pz_|boss|torch|arena/.test(o.k); })) return;
+    for (var y = 0; y < Mp.h; y++) for (var x = 0; x < Mp.w; x++) if (/ice/.test(Mp.tile(x, y))) return;
+    [[8, 6], [21, 6], [8, 11], [21, 11]].forEach(function (q) {
+      for (var yy = q[1] - 2; yy <= q[1] + 2; yy++) for (var xx = q[0] - 2; xx <= q[0] + 2; xx++) if (Mp.solidAt(xx * 16 + 8, yy * 16 + 8) || /water|lava|pit/.test(Mp.tile(xx, yy))) return;
+      if (objs.some(function (o) { return o.x != null && Math.abs(o.x - q[0]) < 2.5 && Math.abs(o.y - q[1]) < 2.5; })) return;
+      EV.world.spawn('flame17y', { x: q[0] * 16 + 8, y: q[1] * 16 + 12, set: s });
+    });
+  }
+  var inst = P.install;
+  P.install = function () {
+    var r = inst.apply(this, arguments), W = EV.world;
+    if (window.EV_HDDUN) Object.keys(EV_HDDUN).forEach(function (s) { Object.keys(EV_HDDUN[s]).forEach(function (n) { img(s, n); }); });
+    var get = EV.AREAS.get; EV.AREAS.get = function (id) { var A = get.apply(this, arguments); try { widen(A); } catch (e) { console.warn('HD door widen', e); } return A; };
+    W.kinds.flame17y = function (e, s) {
+      e.solid = true; e.hw = 7; e.hh = 4; e.persistent = false;
+      e.draw = function () { var im = flameArt(s.set); if (!im) return; var k = im.height < 50 ? 1.5 : 1.25, w = Math.round(im.width * k), h = Math.round(im.height * k), cx = EV.gfx.cx, cam = globalThis.EmberveilBridge92.view(EV.cam), X = Math.round(e.x * 2 - cam.x), Y = Math.round((e.y + 4) * 2 - cam.y);
+        cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = 'rgba(0,0,0,.42)'; cx.beginPath(); cx.ellipse(X + 8, Y - 2, 20, 7, 0, 0, 7); cx.fill(); cx.drawImage(im, X - (w >> 1), Y - h, w, h); cx.restore();
+        if (EV.light) EV.light.add(e.x, e.y - 16, 46, 'rgba(255,180,90,'); };
+    };
+    // the thorn arch in front of the Roothold: tall enough to walk under
+    var prop = W.kinds.prop; if (prop) W.kinds.prop = function (e, st) {
+      var o = prop.apply(this, arguments), od = e.draw;
+      if (od && st && st.p === 'shrinearch') e.draw = function () { var cx = EV.gfx.cx; cx.save(); cx.translate(e.x, e.y); cx.scale(1.7, 1.7); cx.translate(-e.x, -e.y); try { od.apply(e, arguments); } finally { cx.restore(); } };
+      return o;
+    };
+    ['lock', 'gate'].forEach(function (k) {
+      var base = W.kinds[k]; if (!base) return;
+      W.kinds[k] = function (e, st) {
+        var o = base.apply(this, arguments), A = EV.map.area;
+        if (!setName(A)) return o;
+        var side = e.x != null && borderSide(e); if (!side) return o;
+        // the barrier fills the whole (now larger) doorway
+        if (side === 'w' || side === 'e') { e.hw = 8; e.hh = 24; } else e.hw = 16;
+        var od = e.draw;
+        e.draw = function () {
+          var s = setName(EV.map.area); if (!s) return od && od.apply(e, arguments);
+          var open = k === 'lock' ? !e.solid && !(e.openT > 0) : e.open; if (open) return;
+          if (!seal(e, s, side, k === 'lock' && !e.solid ? e.openT * 2 : 1, st.big, k === 'lock') && od) od.apply(e, arguments);
+        };
+        return o;
+      };
+    });
+    var follow = EV.cam.follow; EV.cam.follow = function (t, dt) {
+      var b = this.bounds; if (!t || !b || !setName(EV.map.area)) return follow.apply(this, arguments);
+      this.bounds = null; follow.apply(this, arguments); this.bounds = b;
+      this.x = EV.util.clamp(this.x, -48, Math.max(-48, b.w - EV.W + 48)); this.y = EV.util.clamp(this.y, -32, Math.max(-32, b.h - EV.H + 48));
+    };
+    var ea = EV.game.enterArea; EV.game.enterArea = function () { var o = ea.apply(this, arguments); try { if (setName(EV.map.area)) { furnish(); if (EV.world.player) EV.cam.snap(EV.world.player); } } catch (e) { console.warn('HD dungeon depth', e); } return o; };
+    var mr = EV.map.render; EV.map.render = function () { var o = mr.apply(this, arguments); try { draw(); } catch (e) { console.warn('HD dungeon depth draw', e); } return o; };
+    P.deep17y = true;
     return r;
   };
 })();
@@ -6959,7 +7212,7 @@ EV.AREAS.register('crypt', { name: 'Thorn Crypt', music: 'dungeon', start: [14, 
   EV.PH.corwin_lie = [1, 26, 10, 'rgba(120,90,70,.75)'];
   EV.PH.lanternflower = [12, 14, 18, 'rgba(255,220,120,.55)'];
   EV.PH.boar_knight = [19, 22, 22, 'rgba(140,90,60,.6)'];
-  EV.PROPS.register('shrinearch', { spr: 'thornarch', solid: false, scale: .6, sortOff: -30 });
+  EV.PROPS.register('shrinearch', { spr: 'thornarch', solid: false, scale: 1, sortOff: -30 });
   EV.PROPS.register('pillar', { spr: 'pillar', solid: true, hw: 6, hh: 4 });
   EV.PROPS.register('knight_sentry', { spr: 'kn0_0', solid: true, hw: 6, hh: 4, proc: 'breathe' });
   EV.PROPS.register('statue', { spr: 'st_idle', solid: true, hw: 9, hh: 5, text: 'An old stone sentinel. Its eyes seem to follow you.' });
@@ -7661,7 +7914,7 @@ EV.XPLAN={"version":1,"note":"Design plan (proposal). See EXPLORATION_PLAN.md. H
     (s.dungeon || []).forEach(function (dn) {
       var m = /\(Area (\d+)\)/.exec(dn); if (!m) return; var D = WP.dungeons[m[1]]; if (!D || D.id === 'rh') return;
       var ent = { abbey: 'chapel', obs: 'dome', light: 'lighthouse', mine: 'cave', spire: 'skygate', watch: 'hspire', hive: 'hivegate', forge: 'forgegate', cath: 'hcath', crypt: 'sewergate', fort: 'hfort' }[D.id];
-      var o = add({ k: 'wprop', p: ent, text: D.name }, 4, undefined, 'D'); if (!o) return; D.at = safeAt(o.x, o.y + 2); var gate = DGATE[D.id];
+      var o = add({ k: 'wprop', p: ent, text: D.name, scale: D.id === 'light' ? 2 : 1 }, 4, undefined, 'D'); if (!o) return; D.at = safeAt(o.x, o.y + 2); var gate = DGATE[D.id];
       O.push({ k: 'exit', x: o.x, y: o.y + 0.4, w: 14, h: 8, to: D.id + '_1', at: [14.5, 14], need: gate ? gate[0] : null, nag: gate ? gate[1] : null, dy: 3 });
       O.push({ k: 'sign', x: o.x + 3, y: o.y + 2, text: D.name + '.' + (gate ? ' ' + gate[1] : '') });
     });
@@ -17899,6 +18152,123 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
 // No. 1428's doorway trigger stopped a hair short of where the wall lets you walk, so you could not leave the house.
 (function () { var get = EV.AREAS.get; EV.AREAS.get = function (id) { var A = get.apply(this, arguments);
   if (id === 'house_1428' && A) (A.objects || []).forEach(function (o) { if (o.k === 'exit') o.h = 10; }); return A; }; })();
+
+// ===== Dungeon / temple introductions: a title card the first time, a short name banner on later visits =====
+// The card pauses the game and is skipped by tap, key or pad button. Seen places are remembered in the save (flags intro_*).
+(function () {
+  // [title, one line]
+  var DUNGEON = {
+    rh: ['The Roothold', 'The old roots held the forest safe. Now something black is moving through them.'],
+    tw: ['Thorn Crypt', 'Where the thorns grow thickest, someone was laid to rest and never quite slept.'],
+    abbey: ['Sunken Abbey', 'The lake swallowed the abbey long ago. Its bell still remembers how to ring.'],
+    obs: ['Starfall Observatory', 'They came here to read the stars, until one of the stars came down.'],
+    light: ['Drowned Lighthouse', 'Its lamp went dark beneath the tide. Something else has been keeping watch.'],
+    mine: ['Ember Mine', 'The miners dug toward the warmth. The warmth was awake.'],
+    spire: ['Windspire', 'Every step climbs higher into a wind that wants you gone.'],
+    watch: ["Watcher's Spire", 'A thousand nights of watching, and it has not once closed its eyes.'],
+    hive: ['Thornheart Hive', 'The wood hums with one mind, and it has heard you come in.'],
+    forge: ['Forge of Ash', 'The fires were banked a hundred years ago. Someone has been feeding them.'],
+    cath: ['Abyssal Cathedral', 'No hymn has reached this deep. The dark sings one of its own.'],
+    crypt: ['Crypt of Kings', 'Every crown of Aldmere ends here, and not all of them rest.'],
+    fort: ['Hollow Fortress', 'Behind these walls waits the one who took your light.'],
+    gallows: ['The Gallows Keep', 'The ropes still creak, though the air does not move.'],
+    mirror: ['The Mirror Palace', 'Every wall shows you a face. Not all of them are yours.']
+  };
+  var TEMPLE = {
+    '1a': ['Temple of Leaves', 'Light falls through the branches. Where it lands, the old promise holds.'],
+    '1b': ['Temple of Ashen Leaves', 'The leaves here fell grey, and they have never stopped falling.'],
+    '1c': ['Temple of the Deep Roots', 'Below the forest floor, the first roots are still listening.'],
+    '2a': ['Temple of Reed Echoes', 'Speak softly. The reeds repeat everything they hear.'],
+    '2b': ['Temple of the Tide Bell', 'One clear note, and the water remembers where it belongs.'],
+    '2c': ['Temple of the Drowned Bell', 'Its bell lies under black water, waiting to be heard again.'],
+    '3a': ['Temple of Frozen Stars', 'The Veilkeepers caught starlight in ice so it would not be forgotten.'],
+    '3b': ['Temple of the Constellation', 'Each light has its place. Find it, and the sky answers.'],
+    '3c': ['Temple of Pale Stars', 'Here the stars are faint, and the cold is patient.'],
+    '4a': ['Temple of Tide Pools', 'The sea leaves small mirrors behind. Look closely.'],
+    '4b': ['Temple of the Deep Lantern', 'A lamp for sailors who sank too far to see the shore.'],
+    '4c': ['Temple of the Ink Lantern', 'Its flame burns black, yet still it shows the way.'],
+    '5a': ['Temple of the Sun Court', 'At noon the sun sat in judgment here. It has not adjourned.'],
+    '5b': ['Temple of the Hourglass', 'The sand runs on, counting for someone long gone.'],
+    '5c': ['Temple of the Mirror Sun', 'Two suns over glass, and only one of them is true.'],
+    '6a': ['Temple of the Wind Organ', 'The pipes are silent until the mountain breathes.'],
+    '6b': ['Temple of the Rain Bell', 'When it rang, the clouds came. No one has rung it in years.'],
+    '6c': ['Temple of Torn Winds', 'The sky was ripped here, and the wind has not healed.'],
+    '7a': ['Temple of the Harvest Sundial', 'Its shadow still points to the last good harvest.'],
+    '7b': ['Temple of Shadow Pillars', 'Mind where the dark falls. It was placed there.'],
+    '7c': ['Temple of the Watching Moor', 'Carved eyes open in the gloom, one after another.'],
+    '8a': ['Temple of Rot and Root', 'What the wood could not heal, it buried here.'],
+    '8b': ['Temple of Crossed Paths', 'The way you came in is not the way you remember.'],
+    '8c': ["Temple of the Hive Mother", 'Something once tended this hall. Its children still do.'],
+    '9a': ['Temple of the Molten Bell', 'Bronze that never cooled, waiting for a hand to strike it.'],
+    '9b': ['Temple of Cooling Stones', 'Patience turns fire into a road.'],
+    '9c': ['Temple of the Burning Throat', 'The mountain swallows. Step lightly on its tongue.'],
+    '10a': ['Temple of the Bubble Choir', 'Far below the waves, tiny voices rise in rounds.'],
+    '10b': ['Temple of Pressure', 'The whole sea leans against these doors.'],
+    '10c': ['Temple of the Lightless Trench', 'Bring your own light. There has never been any other.'],
+    '11a': ["Temple of the Kings' Oath", 'The first kings swore here. The stones kept the words.'],
+    '11b': ['Temple of the Royal Seal', 'What a king signs in stone, no king may unsign.'],
+    '11c': ['Temple of the Hollow Oath', 'The same oath, sworn backwards.'],
+    '12a': ['Temple of Mourning', 'Someone wept here so long the floor wore smooth.'],
+    '12b': ['Temple of the Ember Court', 'The court is adjourned. The embers are not.'],
+    '12c': ['Temple of the Night Throne', 'An empty seat, kept warm for no one you would wish to meet.']
+  };
+  function place(A) {
+    if (!A) return null; var id = A.id || '';
+    if (/^tp_/.test(id)) { var m = /^Temple (\d+[a-z])/.exec(A.name || ''), t = TEMPLE[A._code || (m && m[1])]; return { key: id, kind: 'A Veilkeeper Temple', t: t ? t[0] : String(A.name).replace(/^Temple [^:]*:\s*/, ''), line: t ? t[1] : 'Light remembers those who carry it.' }; }
+    if (id === 'arena_embers') return { key: id, kind: 'For the brave', t: 'Arena of Embers', line: 'The sand has been raked smooth. It will not stay that way.' };
+    var d = DUNGEON[A.dungeon]; return d ? { key: A.dungeon, kind: 'Dungeon', t: d[0], line: d[1] } : null;
+  }
+  var card = null, banner = null, last = null, FONT = "EVPix,'Jersey 10',Georgia,serif";
+  function el(tag, css, text) { var e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; }
+  function dismiss() {
+    var c = card; if (!c || Date.now() - c.at < 450) return; card = null; EV.loop.hitstop = 0; c.el.style.opacity = '0'; c.el.style.pointerEvents = 'none';
+    setTimeout(function () { c.el.remove(); }, 350);
+  }
+  function showCard(p) {
+    var box = el('div', 'position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;padding:4vh max(24px,env(safe-area-inset-right,0px)) 4vh max(24px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at center,rgba(22,16,12,.90) 0%,rgba(0,0,0,.97) 80%);opacity:0;transition:opacity .35s;cursor:pointer;touch-action:none;font-family:' + FONT);
+    box.id = 'evIntroCard';
+    box.appendChild(el('div', 'color:#b9a27a;font-size:clamp(17px,5vh,30px);letter-spacing:.2em;text-transform:uppercase', p.kind));
+    box.appendChild(el('div', 'color:#ffdf8e;font-size:clamp(34px,min(13vh,8vw),96px);line-height:1.05;margin:1.5vh 0;text-shadow:0 3px 0 #5a3a10,0 0 24px rgba(255,190,80,.35)', p.t));
+    box.appendChild(el('div', 'width:min(420px,60vw);height:3px;background:linear-gradient(90deg,transparent,#c79a4a,transparent);margin:1.5vh 0 3vh'));
+    box.appendChild(el('div', 'color:#f3ead6;font-size:clamp(21px,min(7.2vh,4.2vw),44px);line-height:1.25;max-width:24em', p.line));
+    box.appendChild(el('div', 'color:#8d836f;font-size:clamp(15px,4.2vh,22px);margin-top:5vh', (EV.input && EV.input.mode === 'touch') || (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'Tap to continue' : 'Press any key to continue'));
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (k) { box.addEventListener(k, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
+    ['pointerup', 'click', 'touchend'].forEach(function (k) { box.addEventListener(k, function (e) { e.preventDefault(); e.stopPropagation(); dismiss(); }, { passive: false }); });
+    document.body.appendChild(box); box.offsetWidth; box.style.opacity = '1';
+    var held = null; card = { el: box, at: Date.now(), key: p.key };
+    (function poll() { if (!card || card.el !== box) return; var pads = navigator.getGamepads ? navigator.getGamepads() : [], down = false;
+      for (var i = 0; i < pads.length; i++) if (pads[i]) pads[i].buttons.forEach(function (b) { if (b.pressed) down = true; });
+      if (held === false && down) dismiss(); held = down; requestAnimationFrame(poll); })();
+  }
+  function showBanner(p) {
+    if (banner) banner.remove();
+    var b = banner = el('div', 'position:fixed;left:50%;top:max(12px,10vh);transform:translateX(-50%);z-index:7;pointer-events:none;white-space:nowrap;padding:.15em 1.2em .25em;color:#ffdf8e;font-size:clamp(24px,8vh,48px);background:linear-gradient(90deg,transparent,rgba(12,8,6,.88) 18%,rgba(12,8,6,.88) 82%,transparent);text-shadow:0 2px 0 #000;opacity:0;transition:opacity .5s;font-family:' + FONT, p.t);
+    b.id = 'evIntroBanner'; document.body.appendChild(b); b.offsetWidth; b.style.opacity = '1';
+    setTimeout(function () { b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 600); }, 2200);
+  }
+  addEventListener('keydown', function (e) { if (!card) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) dismiss(); }, true);
+  var busy = EV.ui.busy; EV.ui.busy = function () { if (card) { var at = place(EV.map.area); if (!at || at.key !== card.key) drop(); } return !!card || busy.apply(this, arguments); }; // a warp away takes the card with it
+  // The pause is the frame loop's hit-stop, so the loop skips the simulation while the card is up. A direct
+  // EV.game.update call (scripted tests, console warps) means something else is driving the game: the card gives way.
+  function drop() { if (card) { card.el.remove(); card = null; EV.loop.hitstop = 0; } }
+  var up = EV.game.update;
+  EV.game.update = function (dt) {
+    drop(); var fresh = null;
+    if (EV.game.mode === 'play' && EV.state && EV.state.flags && !EV.game.fading) {
+      var p = place(EV.map.area), key = p && p.key;
+      if (key !== last) {
+        if (!p) { last = null; if (banner) banner.remove(); }
+        else if (!busy.call(EV.ui)) { last = key; var F = EV.state.flags; if (F['intro_' + key]) showBanner(p); else { F['intro_' + key] = 1; fresh = p; } }
+      }
+    }
+    var r = up.apply(this, arguments); // the arrival frame still runs, then the card holds the game
+    if (fresh) { showCard(fresh); EV.loop.hitstop = 1e9; }
+    return r;
+  };
+  // the temple's own name for the on-screen area label (the world plan's "Temple 3b: ..." is a design code)
+  var get = EV.AREAS.get; EV.AREAS.get = function (id) { var A = get.apply(this, arguments); if (A && /^tp_/.test(A.id || id) && !A._code) { var m = /^Temple (\d+[a-z])/.exec(A.name || ''), t = m && TEMPLE[m[1]]; if (t) { A._code = m[1]; A.name = t[0]; } } return A; };
+  EV.dungeonIntro = { place: place, dismiss: dismiss, get open() { return !!card; }, DUNGEON: DUNGEON, TEMPLE: TEMPLE };
+})();
 
 
 EV.boot();</script></body></html>
