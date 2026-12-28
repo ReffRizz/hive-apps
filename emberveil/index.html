@@ -3726,7 +3726,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
       if (p === 'walltorch') { var im = img(s, 'torch_lit') || img(s, 'brazier_lit'); if (!im) return od(); return at(im, e.x, 26); }
       if (p === 'brazier') { var b = s === 'cinder' ? img(s, 'brazier_lit') : img(s, s === 'mire' ? 'torch_stand' : 'torch_lit'); if (!b) return od(); return at(b, e.x, e.y + 3); }
       if (p === 'barrels' || p === 'crates') { var bc = art(p === 'barrels' ? 'barrels' : 'k_crates'); if (!bc) return od(); return native(function (cx, cam) { var W2 = Math.round(bc.width * .8), H2 = Math.round(bc.height * .8); cx.drawImage(bc, Math.round(e.x * 2 - cam.x - W2 / 2), Math.round((e.y + e.hh + 1) * 2 - cam.y - H2), W2, H2); }); }
-      if (p === 'jf_rootcl') { var rt = img('tw', 'roots_' + ((hash(e.x | 0, e.y | 0) * 8) | 0)); if (!rt) return od(); return at(rt, e.x, e.y + 6); }
+      if (p === 'jf_rootcl') { var rt = img('tw', 'roots_ov_' + ((hash(e.x | 0, e.y | 0) * 8) | 0)); if (!rt) return od(); return at(rt, e.x, e.y + 6); }
       if (p === 'statue' && st.wake) { var stt = img('dp', 'statue'); if (!stt) return od(); return at(stt, e.x, e.y + e.hh + 1); }
       if (p === 'warp') { var w = img(s, s === 'mire' ? 'stairs_down' : 'stairs'); if (!w) return od(); return native(function (cx, cam) { cx.drawImage(w, Math.round(e.x * 2 - cam.x - 32), Math.round(e.y * 2 - cam.y - 32)); }); }
       od(); }
@@ -5863,7 +5863,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
   function litter(A, s) {
     var out = [];
     EV.world.ents.forEach(function (e) {
-      if (e.kind !== 'lk_deco' && e.kind !== 'decal') return; e.dead = true;
+      if ((e.kind !== 'lk_deco' && e.kind !== 'decal') || e.dead) return; e.dead = true;
       var n = String(e.spr || e.p || ''), id = LITTER[n]; if (!id) return;
       if ((n === 'moss' || n === 'roots') && !/^(hive|cave|gallows)/.test(s)) return;
       if (s === 'dream' || s === 'arena') return;
@@ -6879,7 +6879,7 @@ EV.HDP.CLEAR = { L_4_5: /house|bakery|windmill|stall|smoke/ };
     };
     var ea = EV.game.enterArea; EV.game.enterArea = function () { var o = ea.apply(this, arguments); try { if (setName(EV.map.area)) { furnish(); if (EV.world.player) EV.cam.snap(EV.world.player); } } catch (e) { console.warn('HD dungeon depth', e); } return o; };
     var mr = EV.map.render; EV.map.render = function () { var o = mr.apply(this, arguments); try { draw(); } catch (e) { console.warn('HD dungeon depth draw', e); } return o; };
-    P.deep17y = true;
+    P.deep17y = true; P.deepSet = setName;
     return r;
   };
 })();
@@ -18504,6 +18504,38 @@ D_3_9|whale bones|Ribs like the beams of a church. Small fish attend.
   EV.game.update = function (dt) {
     var r = upd.apply(this, arguments); t += dt;
     if (t > .5 && EV.game.mode === 'play' && !EV.game.fading && EV.world.player) { t = 0; var fresh = EV.map.area !== area; area = EV.map.area; try { free(EV.world.player, fresh); } catch (e) { console.warn('unstick', e); } }
+    return r;
+  };
+})();
+
+// The HD back wall of a dungeon or temple room stands two tiles tall, so both rows block (doorways stay open). The old
+// square root scatter tiles are dropped: they are low-detail patches that sit on the new floor like stickers.
+(function () {
+  var W = EV.world;
+  function tidy(P, M, deep) {
+    W.ents.concat(W.add || []).forEach(function (e) {
+      if (e.kind !== 'lk_deco' || e.dead) return; var n = String(e.spr || e.look99 || '');
+      if (/^er_root/.test(n)) e.dead = true;
+      // broken pots and rubble belong along the walls, not sprinkled over the open floor
+      else if (deep && /pot_broken|rubble|urns/.test(n) && e.x > 40 && e.x < M.w * 16 - 40 && e.y > 56 && e.y < M.h * 16 - 40) e.dead = true;
+    });
+  }
+  // the scatter is dressed in after the room loads, so it is tidied on the next frames, before anything draws it
+  var upd = EV.game.update, seen = -1, area = null;
+  EV.game.update = function () {
+    var r = upd.apply(this, arguments), P = EV.HDP, M = EV.map;
+    try { if (P && P.on && M.area && (M.area !== area || W.ents.length !== seen)) { area = M.area; seen = W.ents.length; tidy(P, M, !!(P.deepSet && P.deepSet(area))); } } catch (e) { console.warn('tidy', e); }
+    return r;
+  };
+  var ea = EV.game.enterArea;
+  EV.game.enterArea = function () {
+    var r = ea.apply(this, arguments);
+    try {
+      var P = EV.HDP, M = EV.map, A = M.area; if (!P || !P.on) return r;
+      if (!(P.deepSet && P.deepSet(A))) return r;
+      var keep = {}; (A.objects || []).forEach(function (o) { if (o.x != null && o.y >= .5 && o.y < 2.5 && !/exit|torch|prop|decal|fire99d/.test(o.k)) keep[Math.floor(o.x)] = 1; });
+      for (var x = 1; x < M.w - 1; x++) if (!keep[x] && /wall/.test(M.tile(x, 0)) && !M.solidAt(x * 16 + 8, 24)) M.setSolid(x, 1, true);
+    } catch (e) { console.warn('wall rows', e); }
     return r;
   };
 })();
