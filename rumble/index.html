@@ -1546,7 +1546,7 @@ if (typeof module !== 'undefined') module.exports = RP;
 
   // ---- state ----
   var stop = 0, page = 0, state = 'title', sel = 0, S = null, cam = { x: 0, y: 0 }, t = 0, paused = false, coop = false, mirror = false, wsel = 0, lsel = 0, curId = null, after = 0, check = null, msg = '', msgT = 0, intro = 0, inBonus = null;
-  function go(s) { state = s; sel = 0; after = 0; taps.length = 0; if (s === 'title') A.music('title'); if (s === 'map' || s === 'level') A.music('map'); }
+  function go(s) { state = s; sel = 0; after = 0; taps.length = 0; if (s === 'level') enterTrail(); if (s === 'title') A.music('title'); if (s === 'map' || s === 'level') A.music('map'); }
   function note(m) { msg = m; msgT = 220; }
 
   function start(id, fromCheck) {
@@ -1640,6 +1640,24 @@ if (typeof module !== 'undefined') module.exports = RP;
     go('clear');
   }
 
+  // ---- the trail ----
+  var walk = { x: 0, y: 0, face: 1, at: 0, to: 0, p: 0 };
+  function trailIds() { var w = W[wsel], ids = w.ids.slice(); if (w.secret) ids.push(w.secret); return ids; }
+  function trailNodes(ids) {
+    var n = W[wsel].ids.length, lift = [222, 160, 214, 150, 208, 162];
+    return ids.map(function (id, i) {
+      var x = i < n ? 62 + i * (VW - 140) / (n - 1) : 62 + 2.5 * (VW - 140) / (n - 1), y = i < n ? lift[i % 6] : 92;
+      return { x: mirror ? VW - x : x, y: y, boss: RP.LEVELS[id].type === 'boss' }; // the mirror trail runs the other way
+    });
+  }
+  // stand where we last played; if that one is beaten, stroll on to the next
+  function enterTrail() {
+    var ids = trailIds(), N = trailNodes(ids), d = mirror ? save.mdone : save.done, at = ids.indexOf(curId), to = -1;
+    for (var i = 0; i < ids.length; i++) if (!d[ids[i]] && U.level(ids[i], mirror)) { to = i; break; }
+    if (at >= 0 && !d[curId]) to = at; if (to < 0) to = at >= 0 ? at : 0;
+    var from = N[at >= 0 ? at : to]; walk.x = from.x; walk.y = from.y; walk.face = mirror ? -1 : 1; walk.at = walk.to = at >= 0 ? at : to; walk.p = 0; lsel = sel = to;
+  }
+
   // ---- drawing helpers ----
   function text(s, x, y, size, color, align, bold) { g.font = (bold === false ? '' : 'bold ') + size + 'px "Trebuchet MS",Verdana,sans-serif'; g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, size / 5); g.strokeStyle = color === '#3a1c00' ? 'rgba(255,248,210,.9)' : 'rgba(20,10,5,.85)'; g.strokeText(s, x, y); g.fillStyle = color || '#fff'; g.fillText(s, x, y); }
   function panel(x, y, w, h, on) { g.fillStyle = on ? 'rgba(255,214,90,.95)' : 'rgba(30,18,12,.82)'; g.strokeStyle = on ? '#fff6c0' : '#c89a4a'; g.lineWidth = 3; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 10); else g.rect(x, y, w, h); g.fill(); g.stroke(); }
@@ -1687,17 +1705,58 @@ if (typeof module !== 'undefined') module.exports = RP;
       text('Lives ' + save.lives + '    Berries ' + save.berries + (coop ? '    2 players' : ''), VW / 2, VH - 26, 13, '#fff');
       if (msgT > 0) { msgT--; text(msg, VW / 2, VH - 62, 14, '#fff2c8'); }
     },
+    // the trail through a wild: walk from clearing to clearing, the boss waiting at the far end
     level: function () {
-      var w = W[wsel]; backdrop(w.theme); text(w.name + (mirror ? ' (Mirror)' : ''), VW / 2, 26, 23, mirror ? '#c8a8ff' : '#ffd84a');
-      var ids = w.ids.slice(); if (w.secret) ids.push(w.secret);
-      var cols = 2, bw = Math.min(280, VW / 2 - 24);
+      var w = W[wsel], ids = trailIds(), N = trailNodes(ids), d = mirror ? save.mdone : save.done, sd = mirror ? save.mseed : save.seed;
+      backdrop(w.theme); text(w.name + (mirror ? ' (Mirror)' : ''), VW / 2, 24, 23, mirror ? '#c8a8ff' : '#ffd84a');
+      if (sel < ids.length) lsel = sel; if (lsel >= ids.length) lsel = 0;
+      var main = w.ids.length, k;
+      // the path: gold where it has been walked, stepping stones where it has not
+      g.lineCap = 'round';
+      for (k = 0; k < ids.length; k++) {
+        var from = k < main ? k - 1 : 2, a = N[from], b = N[k]; if (!a) continue;
+        var walked = d[ids[from]] && U.level(ids[k], mirror), bend = k < main ? (k % 2 ? 26 : -26) : 0;
+        var curve = function () { g.beginPath(); g.moveTo(a.x, a.y); g.bezierCurveTo((a.x + b.x) / 2, a.y + bend, (a.x + b.x) / 2, b.y - bend, b.x, b.y); g.stroke(); };
+        g.strokeStyle = 'rgba(25,14,8,.75)'; g.lineWidth = 15; curve();
+        g.strokeStyle = walked ? '#e8b84a' : '#8a7a68'; g.lineWidth = 9; g.setLineDash(walked ? [] : [2, 15]); curve(); g.setLineDash([]);
+      }
       ids.forEach(function (id, i) {
-        var def = RP.LEVELS[id], open = U.level(id, mirror), x = VW / 2 + (i % cols ? 6 : -bw - 6), y = 52 + ((i / cols) | 0) * 56, d = mirror ? save.mdone : save.done, sd = mirror ? save.mseed : save.seed;
-        var label = def.type === 'boss' ? 'BOSS: ' + def.name : def.secret ? (open ? def.name : '??? find all 5 sunseeds') : (i + 1) + '. ' + def.name;
+        var def = RP.LEVELS[id], open = U.level(id, mirror), n = N[i], boss = def.type === 'boss', r = boss ? 34 : def.secret ? 20 : 23, on = lsel === i;
+        if (on) { g.strokeStyle = 'rgba(255,236,130,' + (.65 + .35 * Math.sin(t * .09)) + ')'; g.lineWidth = 5; g.beginPath(); g.ellipse(n.x, n.y, r + 9, r + 9, 0, 0, 7); g.stroke(); }
+        g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(n.x, n.y + r * .72, r * 1.05, r * .4, 0, 0, 7); g.fill();
+        var gr = g.createRadialGradient(n.x - r * .35, n.y - r * .4, 2, n.x, n.y, r);
+        var c = !open ? ['#8a8078', '#3a332e'] : d[id] ? ['#ffe98a', '#c8861c'] : boss ? ['#ff8a5a', '#8a2416'] : def.secret ? ['#d8a8ff', '#5a2a8a'] : ['#8ee07a', '#1f6a3a'];
+        gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.strokeStyle = '#2a1a0c'; g.lineWidth = 3; g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.fill(); g.stroke();
+        if (boss) { g.save(); g.beginPath(); g.arc(n.x, n.y, r - 3, 0, 7); g.clip(); g.globalAlpha = open ? 1 : .3; RP.frame(g, 'boss3', def.boss * 3, n.x, n.y + r - 2, r * 1.9); g.restore(); }
+        else text(def.secret ? '?' : String(i + 1), n.x, n.y + 1, def.secret ? 19 : 20, open ? '#fff' : '#b8b0a8');
+        if (sd[id]) RP.frame(g, 'objects', 1, n.x + r * .8, n.y + r * .9, 20);
         var md = (save.medal || {})[id + (mirror ? 'm' : '')];
-        button(x, y, bw, 48, label + (d[id] ? '  ✓' : '') + (sd[id] ? ' 🌻' : '') + (md ? ' ' + ['', '🥉', '🥈', '🥇'][md] : ''), i, function () { check = null; start(id); }, !open, 14);
+        if (md) { g.fillStyle = ['', '#c8804a', '#d8dce8', '#ffd83a'][md]; g.strokeStyle = '#2a1a0c'; g.lineWidth = 2; g.beginPath(); g.arc(n.x - r * .8, n.y + r * .55, 7, 0, 7); g.fill(); g.stroke(); }
+        hot.push({ x: n.x - r - 7, y: n.y - r - 7, w: 2 * r + 14, h: 2 * r + 14, i: i, fn: open ? function () { if (lsel === i && Math.abs(walk.x - n.x) < 60) { check = null; start(id); } else lsel = i; } : null });
       });
-      button(14, VH - 40, 100, 32, 'Back', ids.length, function () { go('map'); }, false, 14);
+      // the two friends walk to whichever clearing is picked
+      var goal = N[lsel], sec = w.secret ? main : -1;
+      if (walk.p === 0 && walk.at !== lsel) walk.to = walk.at === sec ? 2 : lsel === sec ? (walk.at === 2 ? sec : walk.at + (walk.at < 2 ? 1 : -1)) : walk.at + (lsel > walk.at ? 1 : -1);
+      var far = walk.at !== lsel || walk.p > 0 ? 99 : 0;
+      if (walk.to !== walk.at) {
+        walk.p = Math.min(1, walk.p + .055);
+        var na = N[walk.at], nb = N[walk.to], side = walk.to === sec || walk.at === sec, hi = side ? 0 : Math.max(walk.at, walk.to), bd = side ? 0 : (hi % 2 ? 26 : -26);
+        var p0 = walk.to > walk.at ? na : nb, p3 = walk.to > walk.at ? nb : na, u = walk.to > walk.at ? walk.p : 1 - walk.p, v = 1 - u, mx = (p0.x + p3.x) / 2;
+        var nx = v * v * v * p0.x + 3 * v * v * u * mx + 3 * v * u * u * mx + u * u * u * p3.x;
+        walk.y = v * v * v * p0.y + 3 * v * v * u * (p0.y + bd) + 3 * v * u * u * (p3.y - bd) + u * u * u * p3.y;
+        if (Math.abs(nx - walk.x) > .5) walk.face = nx < walk.x ? -1 : 1; walk.x = nx;
+        if (walk.p >= 1) { walk.at = walk.to; walk.p = 0; }
+      }
+      var moving = far > 0, fr = moving ? 2 + (t / 6 | 0) % 4 : (t / 26 | 0) % 2, top = goal.boss && !moving ? 30 : 19;
+      [['pip', -17, 40], ['rumble', 9, 48]].forEach(function (c) { g.save(); g.translate(walk.x + c[1] * walk.face, walk.y - top); g.scale(walk.face, 1); if (!RP.frame(g, c[0], fr, 0, 0, c[2])) { g.fillStyle = '#c8905a'; g.fillRect(-8, -30, 16, 30); } g.restore(); });
+      // what is picked, and the way in
+      var pid = ids[lsel], pd = RP.LEVELS[pid], open = U.level(pid, mirror), pw = Math.min(330, VW - 240), px = (VW - pw) / 2;
+      panel(px, VH - 62, pw, 52, false);
+      text(pd.type === 'boss' ? 'BOSS: ' + pd.name : pd.secret && !open ? '??? Secret Grove' : pd.name, px + pw / 2, VH - 46, 16, '#ffe86a');
+      var best = (save.best || {})[pid + (mirror ? 'm' : '')];
+      text(pd.secret && !open ? 'find all 5 sunseeds' : pd.type === 'boss' ? (d[pid] ? 'beaten' : 'waiting for you') : (sd[pid] ? 'sunseed found' : 'sunseed hidden') + (best ? '  ·  best ' + Math.floor(best / 60) + ':' + ('0' + Math.floor(best % 60)).slice(-2) : ''), px + pw / 2, VH - 24, 12, '#fff', 'center', false);
+      button(VW - 104, VH - 56, 90, 42, 'Play', ids.length, function () { check = null; start(pid); }, !open, 17);
+      button(14, VH - 56, 90, 42, 'Back', ids.length + 1, function () { go('map'); }, false, 15);
     },
     clear: function () {
       backdrop(W[RP.LEVELS[curId].world].theme);
@@ -1710,7 +1769,7 @@ if (typeof module !== 'undefined') module.exports = RP;
       (S.lines || []).forEach(function (l, i) { if (after > i * 14) text(l, VW / 2, 136 + i * 28, l.length > 46 ? 12 : 15, '#fff2c8'); });
       var def = RP.LEVELS[curId], ids = W[def.world].ids, nx = ids[ids.indexOf(curId) + 1];
       if (after > 30) {
-        if (nx && U.level(nx, mirror)) { button(VW / 2 - 190, VH - 70, 180, 42, 'Next level', 0, function () { check = null; start(nx); }); button(VW / 2 + 10, VH - 70, 180, 42, 'Level list', 1, function () { go('level'); }); }
+        if (nx && U.level(nx, mirror)) { button(VW / 2 - 190, VH - 70, 180, 42, 'Next level', 0, function () { check = null; start(nx); }); button(VW / 2 + 10, VH - 70, 180, 42, 'To the trail', 1, function () { go('level'); }); }
         else button(VW / 2 - 90, VH - 70, 180, 42, 'Continue', 0, function () { go('level'); });
       }
     },
