@@ -2426,7 +2426,7 @@ if (typeof module !== 'undefined') module.exports = RP;
   }
 
   var ctlFrom = '', ctl = false, listen = null;
-  function leaveControls() { listen = null; if (ctl === 'shop') return closePlace(); if (ctlFrom === 'title') go('title'); else { ctl = false; sel = 4; } }
+  function leaveControls() { listen = null; if (ctl === 'shop') return closePlace(); if (ctlFrom === 'versus') go('versus'); else if (ctlFrom === 'title') go('title'); else { ctl = false; sel = 4; } }
   // versus mode shares the controls: these two answer for both modes
   function two() { return state === 'versus' ? RP.versus.two() : coop; }
   function active() { return state === 'versus' ? RP.versus.live() : state === 'play' && !paused; }
@@ -2509,14 +2509,14 @@ if (typeof module !== 'undefined') module.exports = RP;
       var bw = Math.min(150, (VW - 56) / 5), fs = bw < 120 ? 14 : 16, bx = VW / 2 - (bw * 5 + 32) / 2, by = VH - 52;
       button(bx, by, bw, 40, '1 Player', 0, function () { coop = false; mirror = false; go(save.story && (save.told || {}).intro ? afterStory() : 'story'); }, false, fs);
       button(bx + (bw + 8), by, bw, 40, '2 Players', 1, function () { coop = true; mirror = false; page = 0; go(save.story && (save.told || {}).intro ? afterStory() : 'story'); if (hasTouch && !padCount()) note('Player 1 left side, Player 2 right side. Controllers work too'); }, false, fs);
-      button(bx + (bw + 8) * 2, by, bw, 40, 'Controls', 2, function () { ctlFrom = 'title'; go('controls'); }, false, fs);
+      button(bx + (bw + 8) * 2, by, bw, 40, 'Xbox / Keys', 2, function () { ctlFrom = 'title'; go('controls'); }, false, fs);
       button(bx + (bw + 8) * 3, by, bw, 40, 'How to play', 3, function () { go('help'); }, false, fs);
       button(VW / 2 - 110, by - 48, 220, 38, 'Versus: Fruit Clash', 5, function () { RP.versus.open(); }, false, 16);
       button(bx + (bw + 8) * 4, by, bw, 40, save.mute ? 'Sound: off' : 'Sound: on', 4, function () { save.mute = !save.mute; A.mute(save.mute); store(); }, false, fs);
     },
     // who plays with what, which button does what, and a live check that the controller is heard
     controls: function () {
-      if (ctlFrom === 'title') backdrop('coral'); else { g.fillStyle = 'rgba(10,5,15,.72)'; g.fillRect(0, 0, VW, VH); }
+      if (ctlFrom === 'title' || ctlFrom === 'versus') backdrop('coral'); else { g.fillStyle = 'rgba(10,5,15,.72)'; g.fillRect(0, 0, VW, VH); }
       var X = VW / 2 - Math.min(700, VW - 24) / 2, WW = VW - 2 * X, list = padList(), n = list.length, i, k;
       panel(X, 8, WW, VH - 16); text('CONTROLS', VW / 2, 27, 21, '#ffd84a');
       var seen = [0, 1].map(function (q) { return 'Xbox controller ' + (q + 1) + ': ' + (list[q] ? 'connected' : 'not found'); });
@@ -2823,6 +2823,7 @@ if (typeof module !== 'undefined') module.exports = RP;
     hit: function (x, y, w, h, i, fn) { hot.push({ x: x, y: y, w: w, h: h, i: i, fn: fn }); },
     reset: function () { sel = 0; taps.length = 0; prevPad = { ok: true, no: true }; },
     pauseKey: function (both) { return !!(input(0).start || keys.Escape || keys.KeyP || (both && input(1).start)); },
+    controls: function () { ctlFrom = 'versus'; go('controls'); },
     portrait: function () { return !!(window.matchMedia && window.matchMedia('(orientation:portrait) and (pointer:coarse)').matches); } };
   RP.game = { get paused() { return paused; }, get ctl() { return ctl; }, get sel() { return sel; }, get listen() { return listen; }, input: input, bonus: function () { enterBonus(); }, snap: function () { snap(); }, get state() { return state; }, get S() { return S; }, save: save, start: function (id, m, c) { mirror = !!m; coop = !!c; save.told = save.told || {}; save.told['b' + RP.LEVELS[id].world] = 1; start(id); }, tell: tell, get cam() { return cam; }, get zoom() { return Z; }, get inBonus() { return inBonus; }, visit: visit, play: play, get place() { return place; }, go: go, U: U, finish: finish, world: function (i) { wsel = i; curId = null; go('level'); } };
   RP.loadArt(typeof RP_ART !== 'undefined' ? RP_ART : {}, function () { go('title'); requestAnimationFrame(loop); });
@@ -3317,6 +3318,7 @@ if (typeof module !== 'undefined') module.exports = RP;
     var p2 = opt.players === 2 ? 'P2' : 'CPU';
     choice(g, mid - 164, 258, 328, 34, 'P1 ' + nameOf(0) + '   ·   ' + p2 + ' ' + nameOf(1) + '   (swap)', 10, false, function () { opt.swap = !opt.swap; saveOpt(); }, 14);
     choice(g, mid - 164, 308, 100, 40, 'Back', 11, false, function () { ui.go('title'); }, 15);
+    choice(g, mid + 171, 308, 96, 40, 'Xbox / Keys', 13, false, function () { ui.controls(); }, 12);
     choice(g, mid - 52, 308, 216, 40, 'Start!', 12, true, function () { saveOpt(); newMatch(); }, 20);
     ui.text('Rumble pounds', 66, 318, 11, '#fff', 'center', false); ui.text('Pip double-jumps', VW - 66, 318, 11, '#fff', 'center', false);
     RP.frame(g, 'ch_rumble', (t / 12 | 0) % 4, 46, 306, 74); RP.frame(g, 'ch_pip', (t / 12 + 2 | 0) % 4, VW - 46, 306, 64, true);
