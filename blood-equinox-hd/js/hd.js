@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- film-set arenas ---------- */
-const PLATE = {}; window.ASSETV = window.ASSETV || 'r2';
+const PLATE = {}; window.ASSETV = window.ASSETV || 'r5';
 function plate(id) { let p = PLATE[id]; if (!p) { p = PLATE[id] = { im: new Image(), ok: 0 }; p.im.decoding = 'async'; p.im.onload = () => { p.ok = 1; if (typeof thumbs !== 'undefined') { delete thumbs[id]; } if (p.cb) p.cb(); }; p.im.onerror = () => { p.bad = 1; }; p.im.src = 'bg/' + id + '.jpg?v=' + ASSETV; } return p.ok ? p.im : null; }
 {
   const PX = -880, PY = -630, PW = 1760, PH = 760, MOV = { gym: .0, roof: 0, snow: 0 };
@@ -52,7 +52,8 @@ const voxLoad = fs => { const c = AU.ctx; if (!c || !AU.voice) return; for (cons
   const e0 = endMatch; endMatch = () => { e0(); const w = W.winner; if (w && W.mode !== 'sim' && W.mode !== 'attract') AU.say(w.def.name === 'Rizz' ? 'Equinox' : 'WIN ' + (w.def.base || w.def.id)); }; const s1 = AU.say; AU.say = function (s, p, r) { const m = /^WIN (\w+)/.exec(s); if (m) return vox('a_w_' + (m[1] === 'rizz' ? 'reff' : m[1])); return s1.call(this, s, p, r); };
   /* rivals speak their lines before the round; winners get a last word */
   const st = stepWorld; stepWorld = () => { const b = W && W.sub; st(); if (W && W.sub && W.sub !== b && W.sub.s) { const f = W.fs[W.sub.f], i = f.def.lines ? f.def.lines.indexOf(W.sub.s) : -1; if (i >= 0 && !(typeof RESIM !== 'undefined' && RESIM)) vox('f_' + (f.def.id === 'rizz' ? 'reff' : f.def.id) + '_' + i, { v: 1.25 }); } };
-  const af = after; after = (w, q, again) => { af(w, q, again); const d = q.fs[w].def; setTimeout(() => cur === 'result' && vox('f_' + (d.id === 'rizz' ? 'reff' : d.base || d.id) + '_1', { v: 1.25 }), 1500); };
+  const WQ = {"jeff": "Every punch I throw is for the ones we lost.", "michelle": "My kicks will make you question your choices.", "cameron": "I will find that tape, or die trying.", "brendon": "Loyalty is the strongest hold.", "shihan": "My karate is as sharp as my wit. Barely.", "shane": "I don’t talk. I just beat you down.", "sean": "I have never thrown a fight. I never will.", "seth": "Nine minutes dead, and I am still here.", "rai": "My sword dances with the tide.", "randy": "My bar fights are legendary.", "kyle": "I save lives. You were the exception.", "dan": "My bread is soft. My fists are hard.", "al": "I always win. I never said how.", "freddy": "My mask hides my face, not my strength.", "charles": "My work is eternal. Yours just ended.", "bzane": "I hear the loops. I make the beat.", "mark": "I carve stone. You were softer.", "nate": "I fight from the ground. I don’t fall.", "rose": "My flowers are beautiful. My thorns are deadly.", "reff": "I am both halves. I call the wins.", "mopp": "I clean the past. You are next."};
+  const af = after; after = (w, q, again) => { af(w, q, again); const d = q.fs[w].def, id = d.id === 'rizz' ? 'reff' : d.base || d.id, k = WQ[id] && !d.custom && Math.random() < .5 ? 2 : 1; if (k === 2) { const p = [...document.querySelectorAll('#result p')].find(p => p.textContent === d.lines[1]); if (p) p.textContent = WQ[id]; } setTimeout(() => cur === 'result' && vox('f_' + id + '_' + k, { v: 1.25 }), 1500); };
   const ps = pickStage; pickStage = () => { ps(); vox('a_choose_the_ground'); }; const pf = pickF; pickF = m => { for (const k of STKEYS) 0; pf(m); vox('a_choose_your_fighter'); };
 }
 /* warm up what the next screen needs */
