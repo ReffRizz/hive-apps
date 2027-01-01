@@ -1,6 +1,6 @@
 /* Photo sprites: every pose is a whole picture of the fighter, chosen from what the fighter is doing. Nothing is bent or stretched. */
 {
-  const IDS = ['jeff'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
+  const IDS = ['jeff', 'cameron'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
   const key = d => d ? (d.id === 'rizz' ? 'reff' : d.id) : '';
   const I = [[255, 830], [602, 820]];
   /* where the head, near hand, far hand, near foot and far foot are in each picture (907 px frame) */
@@ -24,6 +24,7 @@
     }
     return near(f, m, f.st ? FREE : ['idle', 'win', 'block', 'kickH', 'kneel', 'grab', 'crouch']);
   };
+  const ALT = { tumble: 'fly', cpunch: 'gut', windP: 'walkB', cham: 'walkB', jkick: 'kickM', jpunch: 'jump', getup: 'crouch', dizzy: 'hitG', cast: 'jab', grab: 'jab', blockL: 'crouch', elbow: 'jab', stepB: 'walkB', kneel: 'crouch', over: 'jab', lift: 'win' };
   let sc = null, sg = null; const pad = 6;
   const paint = (g, f, e, n, a, L) => { let r = e.m.f[n] || e.m.f.idle; const s = e.m.s, w = Math.ceil(r[2] * s), h = Math.ceil(r[3] * s), q = K * (SC[n] || 1), J = f.J; if (!sc) { sc = document.createElement('canvas'); sg = sc.getContext('2d'); } if (sc.width < w || sc.height < h) { sc.width = Math.max(sc.width, w); sc.height = Math.max(sc.height, h); } else sg.clearRect(0, 0, w + 2, h + 2);
     sg.globalCompositeOperation = 'source-over'; sg.globalAlpha = 1; sg.drawImage(e.im, r[0] * s, r[1] * s, r[2] * s, r[3] * s, 0, 0, w, h); sg.globalCompositeOperation = 'source-atop';
@@ -33,7 +34,7 @@
     g.save(); g.globalAlpha *= a; const rot = (f.cur && f.cur[15]) || 0; if (n === 'jump' && f.st === 'atk' && Math.abs(rot) > .6) { g.translate(J.hip.x, J.hip.y); g.rotate(rot); g.translate(-J.hip.x, -J.hip.y); }
     if (n === 'idle' || n === 'crouch' || n === 'block' || n === 'dizzy') { const b = Math.sin((f.t || 0) * (n === 'dizzy' ? .05 : .085)); g.transform(1, 0, b * (n === 'dizzy' ? .035 : .006), 1 + b * .006, 0, 0); }
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sc, 0, 0, w, h, ox, oy, r[2] * q, r[3] * q); g.restore(); };
-  SPR.draw = (g, f, o) => { if (!SPR.on || f.skel || o && o.show || f.show && f.show !== ALLP) return false; const d = f.def || R3.byLook && R3.byLook.get(f.look); if (!d || d.custom || d.noreal) return false; const e = SPR.get(key(d)); if (!e || !e.ok) return false; let n = pick(f, e.m); if (!e.m.f[n]) n = { tumble: 'fly', cpunch: 'gut' }[n] || 'idle'; const now = typeof W !== 'undefined' && W && f.st ? W.t : 0;
+  SPR.draw = (g, f, o) => { if (!SPR.on || f.skel || o && o.show || f.show && f.show !== ALLP) return false; const d = f.def || R3.byLook && R3.byLook.get(f.look); if (!d || d.custom || d.noreal) return false; const e = SPR.get(key(d)); if (!e || !e.ok) return false; let n = pick(f, e.m); while (!e.m.f[n]) n = ALT[n] || 'idle'; const now = typeof W !== 'undefined' && W && f.st ? W.t : 0;
     if (n !== f._sf) { f._sp = f._sf; f._sf = n; f._sa = now; } const age = now - f._sa; if (f._sp && age >= 0 && age < 4 && f.st && f.st !== 'walk') paint(g, f, e, f._sp, .36 * (1 - age / 4)); paint(g, f, e, n, 1); return true; };
   const d0 = drawBody; drawBody = (g, f, o) => { if (SPR.draw(g, f, o)) return; d0(g, f, o); };
   const nw = newWorld; newWorld = o => { for (const q of o.defs || []) if (q) SPR.get(key(q)); return nw(o); };
