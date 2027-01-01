@@ -70,7 +70,7 @@ function sample(keys, t) {
     const k = keys[i];
     if (t <= k[0]) {
       const j = keys[i - 1], D = k[0] - j[0] || 1, u = (t - j[0]) / D, e = k[2];
-      if (e === 1) return mixPose(j[1], k[1], u * u * (1.6 - .6 * u)); if (e === 2) return mixPose(j[1], k[1], 1 - (1 - u) ** 3);
+      if (e === 1) return mixPose(j[1], k[1], u * u * (1.6 - .6 * u)); if (e === 2) return mixPose(j[1], k[1], 1 - (1 - u) * (1 - u) * (1 - u));
       /* Hermite: limbs keep moving through passing poses instead of stopping at each one */
       const a = i > 1 && j[2] !== 1 ? keys[i - 2] : null, b = i < n - 1 && !keys[i + 1][2] ? keys[i + 1] : null, u2 = u * u, u3 = u2 * u, h0 = 2 * u3 - 3 * u2 + 1, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2, p = new Array(18);
       for (let q = 0; q < 18; q++) { const A = j[1][q], B = k[1][q], m0 = a ? (B - a[1][q]) / (k[0] - a[0]) * D * .8 : 0, m1 = b ? (b[1][q] - A) / (b[0] - j[0]) * D * .8 : 0; p[q] = h0 * A + h1 * m0 + h2 * B + h3 * m1; }

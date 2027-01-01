@@ -31,3 +31,7 @@ Then open http://localhost:8000
 Touch controls appear on phones. Every button, including the touch layout, can be changed under Buttons.
 
 The characters, art, music and story are original to this game. It contains cartoon violence and blood, which can be turned off in Options.
+
+## Online
+
+Ranked and quick fights, challenges, friends and a leaderboard, with rollback netcode. Players connect directly to each other through [PeerJS](https://peerjs.com) (MIT, in `js/peerjs.min.js`) and its free public matchmaking server. Results are signed by both players. There is no game server.

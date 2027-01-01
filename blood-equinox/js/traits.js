@@ -62,9 +62,10 @@ const POWN = { amber: 'Ember fists', gale: 'Wind', drum: 'Sunlight and drums', i
     if (tr === 'michelle') { const u = this.pad ? this.pad.y > 0 : this.st === 'air' && this.vy < 1 && Math.random() < .012; if (this.y <= 0) this.aj = 0; if (this.st === 'air' && u && !this.up0 && !this.aj && this.vy < 8) { this.aj = 1; this.acted = 0; this.vy = 11; this.blendFrom(7); ring(this.x, -this.y, this.FX.c1, 60, .3); burst(this.FX, this.x, -this.y, 8, 4); AU.hit('jump'); } this.up0 = u; }
     if (tr === 'sean' && this.st === 'atk' && this.mv && this.mv.kind === 'normal' && this.mv.hit === 1 && !this.mv.air && this.f > this.mv.s + 2 && this.pad && this.checkDash({})) { AU.hit('swish'); }
     up.call(this);
-    if (fight && (this.st === 'idle' || this.st === 'walk') && W.t % (OPT.quality ? 7 : 16) === this.side * 3) { const q = this.toWorld(W.t % 2 ? this.J.wN : this.J.wL); W.parts.push({ x: q.x, y: q.y, vx: rnd(-.5, .5), vy: -rnd(.5, 1.6), l: 24, m: 30, s: rnd(3, 5.5), c: this.FX.c1, p: this.FX.p, r: rnd(TAU) }); }
+    if (fight && (this.st === 'idle' || this.st === 'walk')) aura(this);
   };
   const st = Fighter.prototype.start; Fighter.prototype.start = function (k) { const r = st.call(this, k); if (r && this.mv && trOf(this.def) === 'brendon' && (k === 'fHP' || k === 'fHK')) this.mv.armor = 1; return r; };
   const rr = resetRound; resetRound = f => { rr(f); for (const q of W.fs) { q.dot = null; q.slow = 0; q.rec = 0; if (trOf(q.def) === 'mopp') q.meter = Math.max(100, q.meter); } if (f) W.cam = { x: -380, y: 130, z: .86 }; W.noTrain = 0; W.over = null; };
 }
+function aura(f) { if (W.t % (OPT.quality ? 7 : 16) === f.side * 3) { const q = f.toWorld(W.t % 2 ? f.J.wN : f.J.wL); W.parts.push({ x: q.x, y: q.y, vx: rnd(-.5, .5), vy: -rnd(.5, 1.6), l: 24, m: 30, s: rnd(3, 5.5), c: f.FX.c1, p: f.FX.p, r: rnd(TAU) }); } }
 function rumble(p, s, ms) { if (!p || p.gp == null || !SV.opt || SV.opt.rum === 0) return; try { const g = navigator.getGamepads()[p.gp]; if (g && g.vibrationActuator) g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .7 }).catch(() => { }); } catch (e) { } }
