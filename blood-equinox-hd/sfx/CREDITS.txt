@@ -1,0 +1,5 @@
+Recorded sound sources (edited, layered and re-pitched)
+- Punches: "Punch, slap, n' kick" by CGEffex, freesound.org/people/CGEffex/sounds/98341, CC BY 4.0
+- Male screams: "Aargh! (male screams)" collected by congusbongus, opengameart.org/content/aargh-male-screams, original recordists thanvannispen and creativeheroes among others, CC BY 3.0
+- Female screams: "Female screams" collected by congusbongus, opengameart.org/content/female-screams, including thanvannispen (freesound.org/people/thanvannispen/sounds/9429), CC BY 3.0 and CC0
+Everything else in sfx.mp3 is synthesised.
