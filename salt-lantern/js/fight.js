@@ -36,11 +36,11 @@ class Fighter extends Model {
     const p = this.pad; if (!p) return this.ai.think();
     const F = this.face, inv = W.mods.mirror ? -1 : 1, c = { mx: p.x * F * inv, up: p.y > 0, down: p.y < 0, key: null, mash: 0 }; if (p.h.BL) { c.mx = -1; c.blk = 1; }
     if (p.q.length) {
-      const q = p.q[0], k = q.k; if (k === 'BL') { p.q.shift(); return c; } const P_ = k[1] === 'P' && k !== 'SP', K_ = k[1] === 'K';
+      let mk_; const q = p.q[0], k = q.k; if (k === 'BL') { p.q.shift(); return c; } const P_ = k[1] === 'P' && k !== 'SP', K_ = k[1] === 'K';
       const both = Math.abs((p.last.LP || -99) - (p.last.LK || -99)) < 4 && (k === 'LP' || k === 'LK');
-      const hh = Math.abs((p.last.HP || -99) - (p.last.HK || -99)) < 4 && (k === 'HP' || k === 'HK') && this.meter >= 300; if (DIRECT[k]) c.key = DIRECT[k]; else if (k === 'SU' || hh || P_ && p.motion([2, 3, 6, 2, 3, 6], F, 46) && this.meter >= 300) c.key = 'super'; else if (k === 'TH' || both) c.key = 'throw';
+      const hh = Math.abs((p.last.HP || -99) - (p.last.HK || -99)) < 4 && (k === 'HP' || k === 'HK') && this.meter >= 300; if (DIRECT[k]) c.key = DIRECT[k]; else if (k === 'SU' || hh || this.meter >= 300 && superMotion(this, p, P_, F)) c.key = 'super'; else if (k === 'TH' || both) c.key = 'throw';
       else if (k === 'SP') c.key = c.down ? 'd' : c.mx > 0 ? 'f' : c.mx < 0 ? 'b' : 'n';
-      else if (P_ && p.motion([6, 2, 3], F)) c.key = 'f'; else if (P_ && p.motion([4, 1, 2, 3, 6], F, 40)) c.key = 'b'; else if (P_ && p.motion([2, 3, 6], F)) c.key = 'n'; else if (K_ && p.motion([2, 1, 4], F)) c.key = 'd';
+      else if ((P_ || K_) && (mk_ = motionKey(this, p, P_, F))) c.key = mk_;
       else if (P_ || K_) { if (q.t === p.t - 0 && (k === 'LP' || k === 'LK') && p.t - q.t < 2) return c; c.key = (this.y > 0 ? 'j' : c.down ? 'c' : c.mx > 0 && k[0] === 'H' ? 'f' : '') + k; }
       c.q = q; c.raw = k; c.str = k[0];
     }
