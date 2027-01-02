@@ -1,6 +1,6 @@
 /* Photo sprites: every pose is a whole picture of the fighter, chosen from what the fighter is doing. Nothing is bent or stretched. */
 {
-  const IDS = ['jeff', 'cameron', 'sean', 'shihan', 'michelle', 'brendon', 'shane', 'nate'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
+  const IDS = ['jeff', 'cameron', 'sean', 'shihan', 'michelle', 'brendon', 'shane', 'nate', 'freddy', 'dan', 'randy', 'rose', 'bzane'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
   const key = d => d ? (d.id === 'rizz' ? 'reff' : d.id) : '';
   const I = [[255, 830], [602, 820]];
   /* where the head, near hand, far hand, near foot and far foot are in each picture (907 px frame) */
@@ -39,5 +39,5 @@
   SPR.draw = (g, f, o) => { if (!SPR.on || f.skel || o && o.show || f.show && f.show !== ALLP) return false; const d = f.def || R3.byLook && R3.byLook.get(f.look); if (!d || d.custom || d.noreal) return false; const e = SPR.get(key(d)); if (!e || !e.ok) return false; let n = pick(f, e.m); while (!e.m.f[n]) n = ALT[n] || 'idle'; const now = typeof W !== 'undefined' && W && f.st ? W.t : 0;
     if (n !== f._sf) { f._sp = f._sf; f._sf = n; f._sa = now; } const age = now - f._sa; if (f._sp && age >= 0 && age < 4 && f.st && f.st !== 'walk') paint(g, f, e, f._sp, .36 * (1 - age / 4)); paint(g, f, e, n, 1); return true; };
   const d0 = drawBody; drawBody = (g, f, o) => { if (SPR.draw(g, f, o)) return; d0(g, f, o); };
-  const nw = newWorld; newWorld = o => { for (const q of o.defs || []) if (q) SPR.get(key(q)); return nw(o); };
+  const nw = newWorld; newWorld = o => { const keep = (o.defs || []).filter(Boolean).map(key); for (const k in DB) if (!keep.includes(k)) { const e = DB[k]; if (e.c) { for (const c of e.c.values()) c.width = 0; e.c.clear(); } if (e.im) e.im.src = ''; delete DB[k]; } for (const k of keep) SPR.get(k); return nw(o); };
 }

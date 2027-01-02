@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- film-set arenas ---------- */
-const PLATE = {}; window.ASSETV = window.ASSETV || 'g14';
+const PLATE = {}; window.ASSETV = window.ASSETV || 'g15';
 function plate(id) { let p = PLATE[id]; if (!p) { p = PLATE[id] = { im: new Image(), ok: 0 }; p.im.decoding = 'async'; p.im.onload = () => { p.ok = 1; if (typeof thumbs !== 'undefined') { delete thumbs[id]; } if (p.cb) p.cb(); }; p.im.onerror = () => { p.bad = 1; }; p.im.src = 'bg/' + id + '.jpg?v=' + ASSETV; } return p.ok ? p.im : null; }
 {
   const PX = -880, PY = -630, PW = 1760, PH = 760, MOV = { gym: .0, roof: 0, snow: 0 };
