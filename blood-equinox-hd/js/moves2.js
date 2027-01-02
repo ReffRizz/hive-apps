@@ -25,6 +25,8 @@ const STRINGS = {
   rizz: [['Come Closer', 'LP MP HP', 'chop', 'o'], ['Closer', 'LK MK HK', 'spinheel', 'u'], ['Gotcha', 'LP LP MK HP', 'dpalm', 'b']],
   mopp: [['Once Over', 'LP MP HP', 'swing', 'k'], ['Under the Sofa', 'LK MK HK', 'sweep', 'l'], ['Deep Clean', 'MP HP HP', 'swinglow', 'u']],
 };
+/* a quick flick back then forward; walking back and then attacking forward is not one */
+function flick(p, F) { const h = p.hist, n = h.length, a = h[n - 1], f = F > 0 ? 6 : 4, b = F > 0 ? 4 : 6; if (!a || a.d !== f || p.t - a.t > 7) return false; let i = n - 2; if (i >= 0 && h[i].d === 5) i--; return i >= 0 && h[i].d === b && p.t - h[i].t < 13; }
 const PROPN = { u: 'Launches', k: 'Knocks down', o: 'Overhead', l: 'Low', b: 'Blasts them away' };
 const strOf = d => STRINGS[d.id] || STRINGS[d.base] || STRINGS.jeff;
 const RUNM = { wrestle: ['lariat', 'dropkick'], lucha: ['lariat', 'dropkick'], judo: ['shoulder', 'cslide'], hung: ['shoulder', 'side'], bjj: ['shoulder', 'cslide'], capo: ['headbutt', 'cslide'], tkd: ['elbow', 'side'], boxing: ['overhandq', 'body'], break: ['shoulder', 'cslide'], drunk: ['headbutt', 'dropkick'], shovel: ['swing', 'dropkick'], mop: ['swing', 'dropkick'], kalari: ['whip', 'cslide'], cane: ['thrust', 'side'] };
@@ -36,15 +38,15 @@ function mkMove(def, key, id, o = {}) { const q = S[id], st = STANCE[def.style].
   const r0 = Fighter.prototype.read; Fighter.prototype.read = function () {
     const p = this.pad; if (!p) { const c = r0.call(this); if (c.dash === 1 && this.dist() > 230) this.ai.runT = 34; return c; }
     const q = p.q[0], six = q && /^[LMH][PK]$/.test(q.k); if (six) { const m = Math.abs((p.last.MP || -99) - (p.last.MK || -99)) < 4 && (q.k === 'MP' || q.k === 'MK'); if (m) { p.q = p.q.filter(e => e.k !== 'MP' && e.k !== 'MK'); p.last.MP = p.last.MK = -99; p.q.unshift({ k: 'SP', t: p.t }); } else if (p.t - q.t < 2) { const k = p.q; p.q = []; const c = r0.call(this); p.q = k; return c; } }
-    const c = r0.call(this); if (six && c.key && c.key.length > 1 && c.key !== 'super' && c.key !== 'throw' && this.y <= 0 && p.motion([4, 6], this.face, 13)) c.key = c.raw[1] === 'P' ? 'n' : 'd'; c.run = p.h.RN; if (c.raw === 'RN') { c.key = null; p.q = p.q.filter(e => e.k !== 'RN'); } return c;
+    const c = r0.call(this); if (six && c.key && c.key.length > 1 && c.key !== 'super' && c.key !== 'throw' && this.y <= 0 && flick(p, this.face)) c.key = c.raw[1] === 'P' ? 'n' : 'd'; c.run = p.h.RN; if (c.raw === 'RN') { c.key = null; p.q = p.q.filter(e => e.k !== 'RN'); } return c;
   };
   /* --- strings --- */
   const c0 = Fighter.prototype.cancel; Fighter.prototype.cancel = function (m, sp) {
     const c = this.cmd; if (!sp && m.kind === 'normal' && !m.air && this.y <= 0 && c && !m.run && m.cat !== 'X') {
-      const base = m.sq || (/^[LMH][PK]$/.test(m.key) ? [m.key] : null), ST_ = strOf(this.def); let raw = /^[LMH][PK]$/.test(c.raw || '') && !c.down ? c.raw : null;
+      const base = m.sq || (/^[fb]?[LMH][PK]$/.test(m.key) ? [m.key.slice(-2)] : null), ST_ = strOf(this.def); let raw = /^[LMH][PK]$/.test(c.raw || '') && !c.down ? c.raw : null;
       if (this.ai && m.hit === 1 && base && !m.ask) { m.ask = 1; if (Math.random() < this.ai.L.cb * .55) { const o = ST_.map(s => s[1].split(' ')).filter(k => k.length > base.length && base.every((b, i) => b === k[i])); if (o.length) m.nx = pick(o)[base.length]; } } if (this.ai && m.nx) raw = m.nx;
       if (CH.auto && this.pad && raw && c.raw === 'LP') { const nx = m.cat === 'L' ? 'MP' : m.cat === 'M' ? 'HP' : null, sq = base && base.length > 1 ? null : nx; if (sq && this.start(sq)) { this.mv.sq = [...(base || []), sq]; this.eat(c); return; } if (!nx && !m.ato) { const k = ['f', 'd', 'n', 'b'].find(k => ['rush', 'rise', 'spin'].includes(this.def.sp[k][0])) || 'n'; if (this.start(k)) { this.eat(c); return; } } }
-      if (raw && base) { const n = [...base, raw], i = ST_.findIndex(s => s[1].startsWith(n.join(' ')) && (s[1].length === n.join(' ').length || s[1][n.join(' ').length] === ' ')); if (i >= 0) { const full = ST_.findIndex(s => s[1] === n.join(' ')), more = ST_.some(s => s[1].startsWith(n.join(' ') + ' ')); const k = full >= 0 && !more ? 'x' + full : full >= 0 && this.cmd.mx <= 0 && !more ? 'x' + full : raw; if (this.start(k)) { this.eat(c); this.mv.sq = n; this.mv.ch = (m.ch || 0) + 1; if (this.mv.str) { this.say = this.mv.str; } return; } } }
+      if (raw && base) { const n = [...base, raw], i = ST_.findIndex(s => s[1].startsWith(n.join(' ')) && (s[1].length === n.join(' ').length || s[1][n.join(' ').length] === ' ')); if (i >= 0) { const full = ST_.findIndex(s => s[1] === n.join(' ')), more = ST_.some(s => s[1].startsWith(n.join(' ') + ' ')); const k = full >= 0 && !more ? 'x' + full : full >= 0 && this.cmd.mx <= 0 && !more ? 'x' + full : /^[fb][LMH][PK]$/.test(c.key || '') && c.key.slice(1) === raw && !c.key.endsWith('fHP') ? c.key : raw; if (this.start(k)) { this.eat(c); this.mv.sq = n; this.mv.ch = (m.ch || 0) + 1; if (this.mv.str) { this.say = this.mv.str; } return; } } }
     } return c0.call(this, m, sp);
   };
   /* --- run --- */
