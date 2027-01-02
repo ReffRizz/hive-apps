@@ -59,3 +59,6 @@ const SAFE = { l: 0, r: 0, t: 0, b: 0 };
 }
 /* the painted foreground plants belonged to the old look */
 { const n = newWorld; newWorld = o => { const w = n(o); W.nofg = typeof R3 !== 'undefined' && R3.on; return w; }; }
+/* a finisher has started: the buttons fade away so nothing covers it, and come back with the next round */
+{ const st = document.createElement('style'); st.textContent = '#stick,#stick2,#bt,#pz{transition:opacity .25s}body.rite #stick,body.rite #stick2,body.rite #bt,body.rite #pz{opacity:0!important;pointer-events:none!important}'; document.head.append(st);
+  const r0 = drawWorld; drawWorld = (...a) => { const on = !!(W && (W.phase === 'rite' || W.phase === 'overkill')); if (on !== document.body.classList.contains('rite')) document.body.classList.toggle('rite', on); return r0(...a); }; }

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- film-set arenas ---------- */
-const PLATE = {}; window.ASSETV = window.ASSETV || 'g21';
+const PLATE = {}; window.ASSETV = window.ASSETV || 'g22';
 function plate(id) { let p = PLATE[id]; if (!p) { p = PLATE[id] = { im: new Image(), ok: 0 }; p.im.decoding = 'async'; p.im.onload = () => { p.ok = 1; if (typeof thumbs !== 'undefined') { delete thumbs[id]; } if (p.cb) p.cb(); }; p.im.onerror = () => { p.bad = 1; }; p.im.src = 'bg/' + id + '.jpg?v=' + ASSETV; } return p.ok ? p.im : null; }
 {
   const PX = -880, PY = -630, PW = 1760, PH = 760, MOV = { gym: .0, roof: 0, snow: 0 };
@@ -20,7 +20,7 @@ Object.assign(R3STAGE, { gym: { k: '#ffdcb0', r: '#6a92ff', s: '#7f93c8', g: '#3
     for (const e of h) { if (e.t > 12) continue; const u = e.t / 12, big = e.big ? 1.5 : 1, r = (26 + 34 * ss(u)) * big; g.globalAlpha = (1 - u) * .8; g.drawImage(glowSp(e.c), e.x - r * 1.5, e.y - r * 1.5, r * 3, r * 3); g.globalAlpha = Math.max(0, 1 - u * 2.4); g.drawImage(glowSp('#ffffff'), e.x - r * .6, e.y - r * .6, r * 1.2, r * 1.2); if (!e.sp) { e.sp = []; for (let i = 0; i < (e.big ? 26 : 15); i++) { const q = (e.f > 0 ? 0 : PI) + (Math.random() - .5) * (i % 3 ? 2.1 : 6), v = (5 + Math.random() * 15) * big; e.sp.push([Math.cos(q) * v, Math.sin(q) * v - 2, .5 + Math.random() * .5, .8 + Math.random() * 1.5]); } } const t = e.t + 1; for (const [vx, vy, l, w] of e.sp) { const a = 1 - u / l; if (a <= 0) continue; const x = e.x + vx * t * .8, y = e.y + vy * t * .8 + t * t * .16; g.globalAlpha = a; g.strokeStyle = mix(e.c, '#ffffff', .55); g.lineWidth = w * a * 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x - vx * 1.15, y - (vy + t * .32) * 1.15); g.stroke(); } } g.restore(); };
   /* soft ground shadow in place of the flat oval */
   const sh = (() => { let c; return () => { if (c) return c; c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.scale(1, .25); const q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba(0,0,0,.82)'); q.addColorStop(.45, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return c; }; })();
-  window.softShadow = (g, x, w, k) => { g.globalAlpha = .9 * k; g.drawImage(sh(), x - w * 1.35, -7, w * 2.7, 26); g.globalAlpha = 1; };
+  window.softShadow = (g, x, w, k) => { g.globalAlpha = .9 * k; g.drawImage(sh(), x - w * 1.35, -11, w * 2.7, 26); g.globalAlpha = 1; };
 }
 /* ---------- a recorded band instead of a calculated one ---------- */
 const BANK = { ok: 0, z: {} };
