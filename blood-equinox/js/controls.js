@@ -26,7 +26,7 @@ function renderPad(list, labels) {
 addEventListener('resize', () => { renderPad(PADSET && PADSET.list, PADSET && PADSET.labels); if (EDIT) touchEdit(); });
 /* mini-games get their own simple layout */
 const MGPOS = { LP: [170, 106], MP: [104, 106], HP: [38, 106], LK: [170, 40], MK: [104, 40], HK: [38, 40], SP: [104, 168], TH: [170, 168] };
-{ const s0 = mgStart; mgStart = m => { s0(m); if (m.labels) renderPad(Object.keys(m.labels).map(k => ({ k, x: MGPOS[k][0], y: MGPOS[k][1], s: 60 })), m.labels); else renderPad(); }; const e0 = mgEnd; mgEnd = () => { e0(); renderPad(); }; }
+{ const s0 = mgStart; mgStart = m => { document.body.classList.toggle('twin', !!m.twin); s0(m); if (m.labels) renderPad(Object.keys(m.labels).map(k => { const q = m.pos && m.pos[k] || MGPOS[k]; return { k, x: q[0], y: q[1], s: q[2] || 60 }; }), m.labels); else renderPad(); }; const e0 = mgEnd; mgEnd = () => { e0(); document.body.classList.remove('twin'); renderPad(); }; }
 /* ---------- touch editor ---------- */
 function touchEdit() {
   const L = lay(); if (!EDIT) { EDIT = { i: 0 }; } TOUCH = 1; document.body.classList.add('touch', 'edit'); const sel = EDIT.i === 'st' ? null : L.b[EDIT.i];
