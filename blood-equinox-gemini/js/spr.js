@@ -1,6 +1,6 @@
 /* Photo sprites: every pose is a whole picture of the fighter, chosen from what the fighter is doing. Nothing is bent or stretched. */
 {
-  const IDS = ['jeff', 'cameron', 'sean', 'shihan'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
+  const IDS = ['jeff', 'cameron', 'sean', 'shihan', 'michelle', 'brendon'], K = .235, B0 = 880, DB = {}, SPR = window.SPR = { on: 1, ids: IDS, db: DB };
   const key = d => d ? (d.id === 'rizz' ? 'reff' : d.id) : '';
   const I = [[255, 830], [602, 820]];
   /* where the head, near hand, far hand, near foot and far foot are in each picture (907 px frame) */
