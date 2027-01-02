@@ -47,7 +47,7 @@ function tower(won) {
     } };
 }
 function bracket() { tower(-1); }
-function tourFight(opp) { const n = T.list.length, pr = T.r / n, st = clamp(OPT.stars + (pr > .66 ? 1 : 0) - (pr < .2 && OPT.stars > 1 ? 1 : 0), 1, 6); versus({ defs: [find(T.id), find(opp)], pal: [T.pal, 0], pads: [P1, null], stage: homeOf(opp), mode: 'tour', stars: st, onEnd: (w, q) => { running = false; const mc = q.moppCall; bank(w, q); W = null; if (w === 1) return lost(() => tourFight(opp)); const nx = () => story([[homeOf(opp), [opp], `${find(opp).name}, afterwards`, `“${CLUES[opp]}”`, 'kneel']], () => { const won = T.r; T.r++; tower(won); }); mc ? moppFight(find(T.id), nx) : nx(); } }); }
+function tourFight(opp) { const n = T.list.length, pr = T.r / n, st = clamp(OPT.stars + (pr > .66 ? 1 : 0) - (pr < .2 && OPT.stars > 1 ? 1 : 0), 1, topStar()); versus({ defs: [find(T.id), find(opp)], pal: [T.pal, 0], pads: [P1, null], stage: homeOf(opp), mode: 'tour', stars: st, onEnd: (w, q) => { running = false; const mc = q.moppCall; bank(w, q); W = null; if (w === 1) return lost(() => tourFight(opp)); const nx = () => story([[homeOf(opp), [opp], `${find(opp).name}, afterwards`, `“${CLUES[opp]}”`, 'kneel']], () => { const won = T.r; T.r++; tower(won); }); mc ? moppFight(find(T.id), nx) : nx(); } }); }
 { const e0 = ending; ending = () => { SV.tower = null; save(); e0(); }; }
 /* ---------- controllers ---------- */
 const PADL = ['A or ✕', 'B or ○', 'X or □', 'Y or △', 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3']; const BNAM = { LP: 'Light punch', MP: 'Medium punch', HP: 'Heavy punch', LK: 'Light kick', MK: 'Medium kick', HK: 'Heavy kick', TH: 'Throw', SP: 'Special', SU: 'Super' };
