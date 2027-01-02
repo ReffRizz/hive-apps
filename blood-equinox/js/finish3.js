@@ -69,7 +69,7 @@ Object.assign(BEAT, {
 /* ---------- judgement, with distances ---------- */
 const inDist = (k, A, D) => { const d = Math.abs(A.x - D.x), q = DIST[k]; return d >= q[1] && d < q[2]; };
 stepJudge = () => {
-  const A = W.winner, D = W.loser, t = W.pt, L = W.riteL || (W.riteL = ritesOf(A.def)); if (t === 46) { W.banner = { s: 'PASS JUDGEMENT', t: 0, big: 1, long: 1 }; AU.say('Pass judgement.', .05, .8); AU.hit('gong'); } if (D.st === 'idle') D.go('dizzy', 10);
+  const A = W.winner, D = W.loser, t = W.pt, L = W.riteL || (W.riteL = ritesOf(A.def)); if (t === 46) { { const E = endWord(W.loser); W.banner = { s: E.toUpperCase(), t: 0, big: 1, long: 1, red: 1 }; AU.say(E + '!', .05, .8); } AU.hit('gong'); } if (D.st === 'idle') D.go('dizzy', 10);
   if (t > 40 && D.y <= 0 && D.st === 'dizzy') {
     let k = null, free = 0; if (A.pad) { L.forEach((r, i) => { if (A.pad.code(r.code, A.face)) k = i; }); if (A.pad.code(STAGERITE, A.face)) k = 'a'; else if (A.pad.code(MERCY, A.face) && !W.mercy) k = 'm'; if (W.riteBtn != null) { k = W.riteBtn; W.riteBtn = null; free = 1; } } else if (t === 110 && Math.random() < .3 + W.stars * .13) { k = Math.random() < .22 ? 'a' : pick([0, 1, 2, 2]); free = 1; }
     if (k === 'm') { if (W.mercy) return; W.mercy = 1; A.pad.clear(); D.hp = Math.round(D.max * .28); D.go('getup', 12); W.wins[A.side]--; W.phase = 'fight'; W.pt = 0; W.banner = { s: 'MERCY', t: 0 }; AU.say('Mercy. How odd.', .1); AU.play(D.def.id === 'rizz' ? 'rizz' : STAGES[W.stage].song); D.meter = 300; W.mercied = 1; return; }

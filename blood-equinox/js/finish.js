@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- judgement: the loser is out on their feet ---------- */
 function stepJudge() {
-  const A = W.winner, D = W.loser, t = W.pt, c = A.def.codes; if (t === 46) { W.banner = { s: 'PASS JUDGEMENT', t: 0, big: 1, long: 1 }; AU.say('Pass judgement.', .05, .8); } if (D.st === 'idle') D.go('dizzy', 10);
+  const A = W.winner, D = W.loser, t = W.pt, c = A.def.codes; if (t === 46) { { const E = endWord(W.loser); W.banner = { s: E.toUpperCase(), t: 0, big: 1, long: 1, red: 1 }; AU.say(E + '!', .05, .8); } } if (D.st === 'idle') D.go('dizzy', 10);
   if (t > 40 && D.y <= 0 && D.st === 'dizzy') {
     let k = null; if (A.pad) { if (A.pad.code(c[0], A.face)) k = 0; else if (A.pad.code(c[1], A.face)) k = 1; else if (A.pad.code(STAGERITE, A.face)) k = 2; else if (A.pad.code(MERCY, A.face) && !W.mercy) k = 3; if (W.riteBtn != null) { k = W.riteBtn; W.riteBtn = null; } } else if (t === 110 && Math.random() < .3 + W.stars * .13) k = Math.random() < .2 ? 2 : pick([0, 1]);
     if (k === 3) { W.mercy = 1; A.pad.clear(); D.hp = Math.round(D.max * .28); D.go('getup', 12); W.wins[A.side]--; W.phase = 'fight'; W.pt = 0; W.banner = { s: 'MERCY', t: 0 }; AU.say('Mercy. How odd.', .1); AU.play(STAGES[W.stage].song); D.meter = 300; W.mercied = 1; return; }
